@@ -133,9 +133,9 @@ export function auditGeneratedCharacterSheet(sheet, expected = {}) {
   const addError = (code, message) => errors.push({ code, message });
   /** @param {string} targetSectionName @param {string} statName */
   const read = (targetSectionName, statName) => {
-    const section = sheet?.sections?.find((item) => sectionName(item?.name) === sectionName(targetSectionName));
+    const section = sheet?.sections?.find((item:any) => sectionName(item?.name) === sectionName(targetSectionName));
     if (!section || !Array.isArray(section.stats)) return '';
-    const index = section.stats.findIndex((stat) => clean(stat?.name) === statName);
+    const index = section.stats.findIndex((stat:any) => clean(stat?.name) === statName);
     if (index < 0) return '';
     const position = sheet.sections.indexOf(section);
     const values = sheet.sections[position + 1];
@@ -180,14 +180,14 @@ export function auditGeneratedCharacterSheet(sheet, expected = {}) {
     ['DETALLE DE CONJUROS', ['Conjuros y descripciones']],
     ['PROGRESIÓN', ['Nivel de clase', 'Rasgos de clase obtenidos']]
   ]) {
-    const section = sheet?.sections?.find((item) => normalize(item?.name) === normalize(sectionName));
+    const section = sheet?.sections?.find((item:any) => normalize(item?.name) === normalize(sectionName));
     if (!section) {
       addError('generated_section_missing', 'Falta la sección generada «' + sectionName + '».');
       continue;
     }
     if (requiredStats) {
       for (const stat of requiredStats) {
-        if (!section.stats.some((item) => clean(item?.name) === stat)) {
+        if (!section.stats.some((item:any) => clean(item?.name) === stat)) {
           addError('generated_stat_missing', 'Falta el campo «' + stat + '» en «' + sectionName + '».');
         }
       }
