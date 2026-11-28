@@ -82,13 +82,13 @@ jobs:
         run: npx playwright test tests/e2e/character-creator.spec.ts tests/e2e/css-regression.spec.ts
 
       - name: Persist generated character audit results
-        if: always() && hashFiles('test-results/character-generation-matrix.json') != ''
+        if: always() && hashFiles('diagnostics-output/character-generation-matrix.json') != ''
         continue-on-error: true
         env:
           SUPABASE_URL: https://akbvedwkpjokphzridla.supabase.co
           DIAGNOSTICS_API_KEY: ${{ secrets.DIAGNOSTICS_API_KEY }}
           SUPABASE_PUBLISHABLE_KEY: sb_publishable_BOiPUrLlhogEadY_phsFMw_s6JrIzcP
-          DIAGNOSTICS_OUTPUT: test-results/character-generation-matrix.json
+          DIAGNOSTICS_OUTPUT: diagnostics-output/character-generation-matrix.json
         run: node scripts/persist-diagnostics.mjs
 
       - name: Upload diagnostic reports
@@ -98,6 +98,7 @@ jobs:
           name: diagnostics-${{ github.run_number }}
           path: |
             test-results/
+            diagnostics-output/
             playwright-report/
           if-no-files-found: ignore
           retention-days: 30
