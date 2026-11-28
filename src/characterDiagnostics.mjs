@@ -55,7 +55,13 @@ export function auditCharacterSheet(sheet) {
 
   const identity = (sections.get('PERSONAJE') || [])[0];
   /** @param {{stats: any[]} | undefined} section @param {string} name */
-  const readValue = (section, name) => clean(section?.stats?.find(stat => clean(stat?.name) === name)?.value);
+  const readValue = (section, name) => {
+    const index = section?.stats?.findIndex(stat => clean(stat?.name) === name) ?? -1;
+    if (index < 0) return '';
+    const sectionIndex = sheet.sections.indexOf(section);
+    const pairedValues = sheet.sections[sectionIndex + 1];
+    return clean(pairedValues?.name === 'VALORES' ? pairedValues.stats?.[index]?.value ?? section.stats[index]?.value : section.stats[index]?.value);
+  };
   for (const field of REQUIRED_IDENTITY) {
     if (!readValue(identity, field)) addError('identity_field_missing', 'Falta el dato obligatorio «' + field + '».');
   }
@@ -109,5 +115,90 @@ export function buildSyntheticAuditSheet({ className, backgroundName, speciesNam
       { name: 'HISTORIA', stats: [stat('Apariencia','')] },
       { name: 'PROGRESIÓN', stats: [stat('Nivel de clase',1)] }
     ]
+  };
+}
+
+
+/**
+ * Audits a complete sheet returned by buildLevelOneSheet, including the paired
+ * heading/value representation used by the application.
+ * @param {any} sheet
+ * @param {{className?: string, backgroundName?: string, speciesName?: string}} expected
+ */
+export function auditGeneratedCharacterSheet(sheet, expected = {}) {
+  const result = auditCharacterSheet(sheet);
+  const errors = [...result.errors];
+  const warnings = [...result.warnings];
+  const addError = (code, message) => errors.push({ code, message });
+  const read = (sectionName, statName) => {
+    const section = sheet?.sections?.find(item => sectionName(item?.name) === sectionName(sectionName));
+    if (!section || !Array.isArray(section.stats)) return '';
+    const index = section.stats.findIndex(stat => clean(stat?.name) === statName);
+    if (index < 0) return '';
+    const position = sheet.sections.indexOf(section);
+    const values = sheet.sections[position + 1];
+    return clean(values?.name === 'VALORES' ? values.stats?.[index]?.value ?? section.stats[index]?.value : section.stats[index]?.value);
+  };
+  const normalize = value => sectionName(value);
+  const checkExpected = (field, actual, expectedValue) => {
+    if (expectedValue && normalize(actual) !== normalize(expectedValue)) {
+      addError('generated_identity_mismatch', 'El campo «' + field + '» no coincide con la combinación solicitada.');
+    }
+  };
+
+  checkExpected('Clase', read('PERSONAJE', 'Clase'), expected.className);
+  checkExpected('Trasfondo', read('PERSONAJE', 'Trasfondo'), expected.backgroundName);
+  checkExpected('Especie', read('PERSONAJE', 'Especie'), expected.speciesName);
+  if (read('PERSONAJE', 'Nivel') !== '1') addError('generated_level_invalid', 'La ficha generada no indica nivel 1.');
+
+  for (const ability of ABILITIES) {
+    const raw = read('ATRIBUTOS', ability);
+    const match = raw.match(/-?\d+/);
+    if (!match || Number(match[0]) < 1 || Number(match[0]) > 20) {
+      addError('generated_ability_invalid', 'La característica «' + ability + '» no tiene una puntuación válida entre 1 y 20.');
+    }
+  }
+
+  const hp = Number((read('COMBATE', 'Puntos de golpe máximos').match(/-?\d+/) || [])[0]);
+  if (!Number.isFinite(hp) || hp < 1) addError('generated_hit_points_invalid', 'Los puntos de golpe máximos no son válidos.');
+  const armorClass = Number((read('COMBATE', 'Armor Class').match(/-?\d+/) || [])[0]);
+  if (!Number.isFinite(armorClass) || armorClass < 1) addError('generated_armor_class_invalid', 'La clase de armadura no es válida.');
+  if (!read('COMBATE', 'Speed')) addError('generated_speed_missing', 'La ficha no contiene velocidad.');
+
+  for (const [sectionName, requiredStats] of [
+    ['SALVACIONES', ABILITIES],
+    ['HABILIDADES', null],
+    ['COMPETENCIAS', ['Skills', 'Herramientas', 'Armaduras', 'Armas', 'Languages']],
+    ['INVENTARIO', ['Equipo de clase', 'Equipo de trasfondo', 'Equipo adicional']],
+    ['ATAQUES', ['Armas incluidas en el equipo', 'Maestrías con armas', 'Competencia con armas', 'Perfiles de ataque']],
+    ['DETALLES DEL TRASFONDO', ['Aumentos de característica permitidos', 'Skills', 'Herramienta', 'Dote de origen', 'Equipo del trasfondo']],
+    ['DETALLES DE ESPECIE', ['Elección de especie', 'Rasgos de especie', 'Competencia adicional', 'Elecciones mágicas', 'Tamaño']],
+    ['DETALLE DE CONJUROS', ['Conjuros y descripciones']],
+    ['PROGRESIÓN', ['Nivel de clase', 'Rasgos de clase obtenidos']]
+  ]) {
+    const section = sheet?.sections?.find(item => normalize(item?.name) === normalize(sectionName));
+    if (!section) {
+      addError('generated_section_missing', 'Falta la sección generada «' + sectionName + '».');
+      continue;
+    }
+    if (requiredStats) {
+      for (const stat of requiredStats) {
+        if (!section.stats.some(item => clean(item?.name) === stat)) {
+          addError('generated_stat_missing', 'Falta el campo «' + stat + '» en «' + sectionName + '».');
+        }
+      }
+    } else if (!section.stats.length) {
+      addError('generated_skills_empty', 'La ficha no contiene la lista de habilidades.');
+    }
+  }
+
+  if (!read('RASGOS Y DOTES', 'Rasgos de clase')) addError('generated_class_features_missing', 'No se generaron los rasgos de clase.');
+  if (!read('RASGOS Y DOTES', 'Rasgos de especie')) addError('generated_species_features_missing', 'No se generaron los rasgos de especie.');
+  if (!read('EQUIPO', 'Equipo inicial')) addError('generated_equipment_missing', 'No se generó el equipo inicial.');
+  return {
+    valid: errors.length === 0,
+    errors,
+    warnings,
+    summary: { ...result.summary, errorCount: errors.length, warningCount: warnings.length }
   };
 }
