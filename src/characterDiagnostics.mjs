@@ -130,8 +130,8 @@ export function auditGeneratedCharacterSheet(sheet, expected = {}) {
   const errors = [...result.errors];
   const warnings = [...result.warnings];
   const addError = (code, message) => errors.push({ code, message });
-  const read = (sectionName, statName) => {
-    const section = sheet?.sections?.find(item => sectionName(item?.name) === sectionName(sectionName));
+  const read = (targetSectionName, statName) => {
+    const section = sheet?.sections?.find(item => sectionName(item?.name) === sectionName(targetSectionName));
     if (!section || !Array.isArray(section.stats)) return '';
     const index = section.stats.findIndex(stat => clean(stat?.name) === statName);
     if (index < 0) return '';
