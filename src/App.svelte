@@ -3163,7 +3163,7 @@ import { onMount } from 'svelte';
     }
   }
 
-  function diagnosticSelect(options:string[], blocked:string[] = [], count=1):string[] {
+  function diagnosticSelect(options:readonly string[], blocked:readonly string[] = [], count=1):string[] {
     return options.filter(option=>!blocked.includes(option)).slice(0,count);
   }
 
@@ -3328,7 +3328,7 @@ import { onMount } from 'svelte';
     };
   }
 
-  if(import.meta.env.DEV && typeof window!=='undefined' && new URLSearchParams(window.location.search).get('diagnostics-test')==='characters') {
+  if(typeof window!=='undefined' && (window.location.hostname==='127.0.0.1' || window.location.hostname==='localhost') && new URLSearchParams(window.location.search).get('diagnostics-test')==='characters') {
     (window as any).__FORJA_CHARACTER_DIAGNOSTICS__={runMatrix:runCharacterGenerationDiagnosticMatrix};
   }
 
