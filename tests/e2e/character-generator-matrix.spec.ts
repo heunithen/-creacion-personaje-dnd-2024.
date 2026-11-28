@@ -10,7 +10,7 @@ test('genera y audita las 1.920 fichas completas con el generador real', async (
   await page.waitForFunction(() => Boolean((window as any).__FORJA_CHARACTER_DIAGNOSTICS__?.runMatrix));
 
   const report = await page.evaluate(() => (window as any).__FORJA_CHARACTER_DIAGNOSTICS__.runMatrix());
-  fs.mkdirSync('test-results', { recursive: true });
+  fs.mkdirSync('diagnostics-output', { recursive: true });
   fs.writeFileSync('diagnostics-output/character-generation-matrix.json', JSON.stringify(report, null, 2));
 
   console.log('Matriz de generación real: ' + report.passed + ' aprobadas, ' + report.warnings + ' con advertencias y ' + report.failed + ' fallidas de ' + report.total + '.');
