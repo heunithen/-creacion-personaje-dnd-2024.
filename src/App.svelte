@@ -18,7 +18,7 @@ import { onMount } from 'svelte';
   
   import { GithubCharacterStorage, type GithubConfig, type GithubCharacterRecord } from './githubCharacterStorage';
   import { ELF_BONUS_SKILLS, getAllowedWeaponMasteries, getStandardArrayAssignments, isOriginFeatDistinct, isSpeciesSkillAllowed, isValidAbilityIncreases, isValidUniqueSelection } from './builderRules.mjs';
-  import { auditCharacterSheet } from './characterDiagnostics.mjs';
+  import { auditCharacterSheet, auditGeneratedCharacterSheet } from './characterDiagnostics.mjs';
 
   const KEY = 'com.heunithen.dnd2024-character-builder/character';
   const CHANNEL = 'com.heunithen.dnd2024-character-builder/character-sync';
@@ -3162,6 +3162,176 @@ import { onMount } from 'svelte';
       builderSaving = false;
     }
   }
+
+  function diagnosticSelect(options:string[], blocked:string[] = [], count=1):string[] {
+    return options.filter(option=>!blocked.includes(option)).slice(0,count);
+  }
+
+  function diagnosticMagicSelections(feat:string) {
+    const magicClass=builderMagicInitiateClass(feat);
+    if(!magicClass) return {cantrips:[],spell:'',ability:''};
+    const list=BUILDER_SPELL_LISTS[magicClass] || {cantrips:[],level1:[]};
+    return {
+      cantrips:diagnosticSelect(list.cantrips,[],2),
+      spell:list.level1[0] || '',
+      ability:BUILDER_MAGIC_ABILITY[magicClass] || 'Inteligencia'
+    };
+  }
+
+  function buildDiagnosticBuilderFixture(className:string,backgroundName:string,speciesName:string,caseIndex:number) {
+    const cls=BUILDER_CLASS_DATA[className];
+    const background=BUILDER_BACKGROUND_DATA[backgroundName];
+    if(!cls||!background||!Object.prototype.hasOwnProperty.call(BUILDER_SPECIES_CHOICES,speciesName)) {
+      throw new Error('Combinación desconocida: '+className+' / '+backgroundName+' / '+speciesName);
+    }
+    const data=createInitialBuilderData();
+    data.name='Personaje de prueba '+(caseIndex+1);
+    data.player='Diagnóstico automático';
+    data.className=className;
+    data.background=backgroundName;
+    data.species=speciesName;
+    data.alignment='Neutral';
+    data.method='standard';
+    data.abilities=getStandardArrayAssignments(className,BUILDER_STANDARD_PRIORITY,BUILDER_STANDARD);
+    data.feat=background.feat;
+    data.backgroundEquipment=caseIndex%2===0?'A':'B';
+    data.classEquipmentChoice=className==='Guerrero'?['A','B','C'][caseIndex%3]:(caseIndex%2===0?'A':'B');
+
+    const bgToolOptions=BUILDER_BACKGROUND_TOOL_OPTIONS[backgroundName] || [];
+    data.backgroundToolChoice=bgToolOptions.length?bgToolOptions[caseIndex%bgToolOptions.length]:'';
+    const bgMagic=diagnosticMagicSelections(background.feat);
+    data.backgroundMagicCantrips=bgMagic.cantrips;
+    data.backgroundMagicSpell=bgMagic.spell;
+    data.backgroundMagicAbility=bgMagic.ability || 'Inteligencia';
+    data.backgroundFeatChoices=['Habilidoso','Fabricante','Músico'].includes(background.feat)
+      ? diagnosticSelect(builderFeatChoiceOptions(background.feat),[...background.skills,data.backgroundToolChoice],3)
+      : [];
+
+    const speciesOptions=BUILDER_SPECIES_CHOICES[speciesName] || [];
+    data.speciesChoice=speciesOptions.length?speciesOptions[(caseIndex+1)%speciesOptions.length]:'';
+    data.speciesSize=['Aasimar','Humano','Tiefling'].includes(speciesName)?(caseIndex%2===0?'Mediano':'Pequeño'):(BUILDER_FIXED_SPECIES_SIZE[speciesName] || '');
+    data.speciesMagicAbility=['Elfo','Gnomo','Tiefling'].includes(speciesName)?['Inteligencia','Sabiduría','Carisma'][caseIndex%3]:'';
+    data.speciesBreathShape=caseIndex%2===0?'Cono':'Línea';
+
+    if(speciesName==='Humano') {
+      const extraFeats=BUILDER_FEATS.filter(feat=>feat!==background.feat);
+      data.speciesExtraFeat=extraFeats[(caseIndex+3)%extraFeats.length] || '';
+      const extraMagic=diagnosticMagicSelections(data.speciesExtraFeat);
+      data.speciesMagicCantrips=extraMagic.cantrips;
+      data.speciesMagicSpell=extraMagic.spell;
+      data.speciesFeatMagicAbility=extraMagic.ability || 'Inteligencia';
+      data.speciesFeatChoices=['Habilidoso','Fabricante','Músico'].includes(data.speciesExtraFeat)
+        ? diagnosticSelect(builderFeatChoiceOptions(data.speciesExtraFeat),[...background.skills,...data.backgroundFeatChoices],3)
+        : [];
+    }
+
+    const featSkillChoices=[...data.backgroundFeatChoices,...data.speciesFeatChoices].filter(choice=>BUILDER_SKILL_OPTIONS.includes(choice));
+    if(speciesName==='Elfo'||speciesName==='Humano') {
+      const speciesSkillOptions=speciesName==='Elfo'?ELF_BONUS_SKILLS:BUILDER_SKILL_OPTIONS;
+      data.speciesSkill=diagnosticSelect(speciesSkillOptions,[...background.skills,...featSkillChoices],1)[0] || '';
+    }
+
+    const classSkillData=BUILDER_CLASS_SKILLS[className];
+    data.classSkillChoices=diagnosticSelect(classSkillData.options,[...background.skills,data.speciesSkill,...featSkillChoices],classSkillData.count);
+    const featToolChoices=[...data.backgroundFeatChoices,...data.speciesFeatChoices].filter(choice=>BUILDER_FEAT_TOOL_OPTIONS.includes(choice));
+    const classToolOptions=className==='Bardo'?BUILDER_MUSICAL_INSTRUMENTS:className==='Monje'?[...BUILDER_ARTISAN_TOOLS,...BUILDER_MUSICAL_INSTRUMENTS]:[];
+    const expectedClassTools=className==='Bardo'?3:className==='Monje'?1:0;
+    data.classToolsChoices=diagnosticSelect(classToolOptions,[data.backgroundToolChoice,...featToolChoices],expectedClassTools);
+
+    data.classSpecialChoice=cls.specialOptions.length?cls.specialOptions[caseIndex%cls.specialOptions.length]:'';
+    const eligibleSkills=[...background.skills,...data.classSkillChoices,data.speciesSkill,...featSkillChoices].filter(Boolean);
+    data.classExpertise=className==='Pícaro'?diagnosticSelect(eligibleSkills,[],2):[];
+    data.weaponMasteries=diagnosticSelect(getAllowedWeaponMasteries(className,BUILDER_WEAPON_MASTERY_OPTIONS),[],cls.weaponCount);
+
+    const spellList=BUILDER_SPELL_LISTS[className] || {cantrips:[],level1:[]};
+    const bonusCantrip=(className==='Clérigo'&&data.classSpecialChoice==='Taumaturgo')||(className==='Druida'&&data.classSpecialChoice==='Naturalista')?1:0;
+    data.selectedCantrips=diagnosticSelect(spellList.cantrips,[],cls.cantrips+bonusCantrip);
+    data.wizardSpellbook=className==='Mago'?diagnosticSelect(spellList.level1,[],cls.spellbook):[];
+    data.selectedSpells=diagnosticSelect(spellList.level1,[],cls.spells);
+    if(className==='Mago') data.selectedSpells=data.wizardSpellbook.slice(0,cls.spells);
+    if(className==='Brujo'&&data.classSpecialChoice==='Pacto del grimorio') {
+      data.warlockTomeCantrips=diagnosticSelect(BUILDER_TOME_CANTRIPS,data.selectedCantrips,3);
+      data.warlockTomeRituals=diagnosticSelect(BUILDER_TOME_RITUALS,data.selectedSpells,2);
+    }
+
+    const allowedAbilities=background.abilities.filter(ability=>Number(data.abilities[ability])<=18);
+    data.abilityIncreaseMode='two';
+    data.abilityIncrease2=allowedAbilities[0] || '';
+    data.abilityIncrease1=allowedAbilities[1] || '';
+    data.abilityIncrease3=allowedAbilities[2] || '';
+    data.languages=BUILDER_STANDARD_LANGUAGES.slice(0,2);
+    data.rogueLanguage=className==='Pícaro'
+      ? (BUILDER_LANGUAGES.find(language=>!data.languages.includes(language)&&language!=='Jerga de ladrones') || '')
+      : '';
+    data.equipment='';
+    data.traits='';
+    data.spells='';
+    data.skills='';
+    data.tools='';
+    data.notes='Ficha generada únicamente para diagnóstico; no se guarda.';
+    return data;
+  }
+
+  function runCharacterGenerationDiagnosticMatrix() {
+    const classNames=Object.keys(BUILDER_CLASS_DATA);
+    const backgroundNames=Object.keys(BUILDER_BACKGROUND_DATA);
+    const speciesNames=Object.keys(BUILDER_SPECIES_CHOICES);
+    const results:any[]=[];
+    for(let classIndex=0;classIndex<classNames.length;classIndex++) {
+      const className=classNames[classIndex];
+      for(let backgroundIndex=0;backgroundIndex<backgroundNames.length;backgroundIndex++) {
+        const backgroundName=backgroundNames[backgroundIndex];
+        for(let speciesIndex=0;speciesIndex<speciesNames.length;speciesIndex++) {
+          const speciesName=speciesNames[speciesIndex];
+          const caseKey=[className,backgroundName,speciesName].join('|');
+          try {
+            const caseIndex=classIndex*backgroundNames.length*speciesNames.length+backgroundIndex*speciesNames.length+speciesIndex;
+            builderData=buildDiagnosticBuilderFixture(className,backgroundName,speciesName,caseIndex);
+            builderRolledScores=[];
+            builderRolledScoresByAbility={};
+            const missing=builderMissingFields();
+            if(missing.length) throw new Error('La configuración de prueba no supera las validaciones: '+missing.join(' | '));
+            const generated=buildLevelOneSheet();
+            const audit=auditGeneratedCharacterSheet(generated,{className,backgroundName,speciesName});
+            if(!audit.valid) throw new Error(audit.errors.map((item:any)=>item.code+': '+item.message).join(' | '));
+            results.push({
+              case_key:caseKey,
+              class_name:className,
+              background_name:backgroundName,
+              species_name:speciesName,
+              status:audit.warnings.length?'warning':'passed',
+              section_count:audit.summary.sectionCount,
+              errors:audit.errors,
+              warnings:audit.warnings
+            });
+          } catch(error) {
+            results.push({
+              case_key:caseKey,
+              class_name:className,
+              background_name:backgroundName,
+              species_name:speciesName,
+              status:'failed',
+              errors:[{code:'character_generation_failed',message:(error instanceof Error?error.message:String(error)).slice(0,1000)}],
+              warnings:[]
+            });
+          }
+        }
+      }
+    }
+    return {
+      suite:'character-generation',
+      total:results.length,
+      passed:results.filter(result=>result.status==='passed').length,
+      warnings:results.filter(result=>result.status==='warning').length,
+      failed:results.filter(result=>result.status==='failed').length,
+      results
+    };
+  }
+
+  if(import.meta.env.DEV && typeof window!=='undefined' && new URLSearchParams(window.location.search).get('diagnostics-test')==='characters') {
+    (window as any).__FORJA_CHARACTER_DIAGNOSTICS__={runMatrix:runCharacterGenerationDiagnosticMatrix};
+  }
+
   function startBuilder() {
     if (sheet && !demoPreview) {
       const confirmed = window.confirm('¿Crear un personaje nuevo? Al guardarlo, reemplazará el personaje actual de este jugador en la base de datos de la sala.');
