@@ -7510,19 +7510,24 @@ import './styles/character-portrait-picker.css';
               <p class="muted">Primero identifica a tu aventurero. Estos datos no modifican sus capacidades.</p>
               <div class="builder-info"><strong>Jugador</strong><p>{playerName || 'Nombre disponible al abrir la Forja desde Owlbear Rodeo'}</p></div>
               <section class="builder-portrait-picker" aria-label="Retrato del personaje">
-                <div class="builder-portrait-heading"><strong>Retrato del personaje</strong><div class="builder-portrait-actions"><button type="button" on:click={() => {portraitPickerOpen=true;portraitPickerError='';}}>Elegir retrato</button><button type="button" class:active={!builderData.portrait} on:click={() => builderData = {...builderData,portrait:''}}>Sin retrato</button></div></div>
-                {#if builderData.portrait}<div class="builder-portrait-current"><div class="builder-portrait-frame"><img src={builderData.portrait} alt="Retrato del personaje" /></div></div>{:else}{/if}
-              </section>
-              {#if portraitPickerOpen}
-                <div class="portrait-modal-backdrop" role="presentation" on:click={(event)=>{if(event.target===event.currentTarget)portraitPickerOpen=false;}}>
-                  <section class="portrait-modal" role="dialog" aria-modal="true" aria-label="Elegir retrato">
-                    <header><div><h3>Elegir retrato</h3><p class="muted">Selecciona uno de los retratos de Neverwinter Nights o sube una imagen propia.</p></div><button type="button" class="secondary" on:click={()=>portraitPickerOpen=false}>Cerrar</button></header>
-                    <div class="portrait-upload-row"><button type="button" on:click={()=>portraitFileInput?.click()}>Subir imagen</button><span>Preferentemente 256 × 512 px. Se ajustará al formato vertical.</span><input bind:this={portraitFileInput} type="file" accept="image/*" hidden on:change={chooseUploadedPortrait} /></div>
-                    {#if portraitPickerError}<p class="portrait-picker-error">{portraitPickerError}</p>{/if}
-                    {#if portraitLoading}<p class="muted">Cargando retrato…</p>{:else}<div class="portrait-modal-grid">{#each [...communityPortraits, ...BUILDER_PORTRAITS] as portrait}<button type="button" class="portrait-modal-option" on:click={()=>chooseBundledPortrait(portrait)} aria-label="Seleccionar {portrait.split('/').pop()}"><img src={portrait} alt="Retrato disponible" loading="lazy" /><span>{portrait.split('/').pop()?.replace(/\.[^.]+$/,'')}</span></button>{/each}</div>{/if}
-                  </section>
+                <div class="builder-portrait-heading">
+                  <strong>Retrato del personaje</strong>
+                  <div class="builder-portrait-actions">
+                    <button type="button" on:click={() => portraitFileInput?.click()}>Subir imagen</button>
+                    <button type="button" class:active={!builderData.portrait} on:click={() => builderData = {...builderData,portrait:''}}>Sin retrato</button>
+                    <input bind:this={portraitFileInput} type="file" accept="image/*" hidden on:change={chooseUploadedPortrait} />
+                  </div>
                 </div>
-              {/if}
+                {#if portraitPickerError}<p class="portrait-picker-error">{portraitPickerError}</p>{/if}
+                {#if portraitLoading}<p class="muted">Cargando retratos…</p>{/if}
+                <div class="builder-portrait-grid" aria-label="Galería de retratos">
+                  {#each [...new Set([...communityPortraits, ...BUILDER_PORTRAITS])] as portrait}
+                    <button type="button" class="builder-portrait-option" class:selected={builderData.portrait===portrait} class:dimmed={Boolean(builderData.portrait && builderData.portrait!==portrait)} aria-label="Elegir retrato {portrait.split('/').pop()}" aria-pressed={builderData.portrait===portrait} on:click={()=>builderData={...builderData,portrait}}>
+                      <img src={portrait} alt="" loading="lazy" />
+                    </button>
+                  {/each}
+                </div>
+              </section>
               <p class="hint">No necesitas completar todos los detalles narrativos ahora.</p>
             {:else if builderStep===1}
               <h3>02. Elige tu clase</h3>
