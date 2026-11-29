@@ -19,7 +19,22 @@ const seedDraft = {
   rolledScoresByAbility: {}
 };
 
-test(' @phase3 recupera un borrador web después de recargar', async ({ page }) => {
+test('@phase3 guarda automáticamente el progreso y lo recupera después de recargar', async ({ page }) => {
+  page.on('dialog', dialog => dialog.accept());
+  await page.route('https://akbvedwkpjokphzridla.supabase.co/**', route => route.abort());
+  await page.goto('./?webCreate=1');
+  await expect(page.getByRole('heading', { name: '01. Concepto del personaje' })).toBeVisible();
+  await page.getByRole('button', { name: 'Siguiente' }).click();
+  await expect(page.getByRole('heading', { name: '02. Elige tu clase' })).toBeVisible();
+  await expect.poll(() => page.evaluate(key => {
+    const draft = JSON.parse(localStorage.getItem(key) || 'null');
+    return draft?.step;
+  }, draftKey)).toBe(1);
+  await page.reload();
+  await expect(page.getByRole('heading', { name: '02. Elige tu clase' })).toBeVisible();
+});
+
+test('@phase3 recupera un borrador web con elecciones existentes', async ({ page }) => {
   page.on('dialog', dialog => dialog.accept());
   await page.addInitScript(({ key, draft }) => localStorage.setItem(key, JSON.stringify(draft)), { key: draftKey, draft: seedDraft });
   await page.route('https://akbvedwkpjokphzridla.supabase.co/**', route => route.abort());
@@ -28,7 +43,7 @@ test(' @phase3 recupera un borrador web después de recargar', async ({ page }) 
   await expect(page.locator('.builder-class-title')).toHaveText('Mago');
 });
 
-test(' @phase3 descartar un borrador inicia una creación limpia', async ({ page }) => {
+test('@phase3 descartar un borrador inicia una creación limpia', async ({ page }) => {
   page.on('dialog', dialog => dialog.dismiss());
   await page.addInitScript(({ key, draft }) => localStorage.setItem(key, JSON.stringify(draft)), { key: draftKey, draft: seedDraft });
   await page.route('https://akbvedwkpjokphzridla.supabase.co/**', route => route.abort());
@@ -38,7 +53,7 @@ test(' @phase3 descartar un borrador inicia una creación limpia', async ({ page
   await expect(page.getByRole('heading', { name: '02. Elige tu clase' })).toHaveCount(0);
 });
 
-test(' @phase3 el timeout cubre también una respuesta cuyo cuerpo no termina', async () => {
+test('@phase3 el timeout cubre también una respuesta cuyo cuerpo no termina', async () => {
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async (_input, init) => {
     let streamController: ReadableStreamDefaultController<Uint8Array> | undefined;
@@ -59,7 +74,7 @@ test(' @phase3 el timeout cubre también una respuesta cuyo cuerpo no termina', 
   }
 });
 
-test(' @phase3 conserva las respuestas HTTP y sus cuerpos', async () => {
+test('@phase3 conserva las respuestas HTTP y sus cuerpos', async () => {
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async () => new Response('{"ok":true}', { status: 200, headers: { 'Content-Type': 'application/json' } });
   try {
