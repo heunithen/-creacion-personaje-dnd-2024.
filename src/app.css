@@ -23,40 +23,101 @@ select{display:block;width:100%;margin-top:8px;padding:12px 13px;background:#0b1
 .add-trait{margin:0 0 18px}.trait-editor{background:#0f1e26;border:1px solid #3fb8b8;border-radius:9px;padding:16px;margin:14px 0}.trait-editor-head{display:flex;justify-content:space-between;align-items:center;color:#b5bec3;font-size:12px}.trait-editor label{margin:12px 0}.traits-preview{border-top:1px solid #13262e;margin-top:26px;padding-top:22px}.trait-group{margin-top:18px}.trait-group h3{font:400 17px 'Libre Baskerville',serif;color:#b5bec3;margin:0 0 8px}.trait-view{padding:12px 0;border-top:1px solid #13262e}.trait-view strong{font-size:13px;color:#b5bec3}.trait-view p{white-space:pre-wrap;font-size:12px;line-height:1.6;color:#b5bec3;margin:7px 0 0}.trait-level{margin-left:10px;color:#5fe6e0;font-size:10px}
 
 
-/* Paleta canónica global — no se acumulan temas alternativos */
+/* Tema global: una única capa de contraste para toda la aplicación. */
+html,
+body {
+  background: var(--color-background) !important;
+  color: var(--color-text) !important;
+}
 
-html,body{background:#0b171d!important;color:#fff!important}
+body {
+  background: radial-gradient(ellipse at 50% 0%, #18343a 0, #0f1e26 42%, var(--color-background) 100%) !important;
+}
 
-::selection{background:#5fe6e0!important;color:#0f1e26!important}
-.topbar{background:#0f1e26!important;border-color:#3a4a52!important}
+::selection {
+  background: var(--color-accent) !important;
+  color: #0f1e26 !important;
+}
 
-.brand small,.intro,.connection,.hint,.muted,.monster-source{color:#b5bec3!important}
-.brand-mark,.eyebrow{color:#5fe6e0!important}
-.panel,.character-card,.monster-card,.trait-editor,.import-box,.ability,.rolls-panel,.roll-history{
-background:#13262e!important;color:#fff!important;border:1px solid #3a6870!important}
-input,textarea,select{background:#0b171d!important;color:#fff!important;border:1px solid #3a4a52!important}
+.topbar {
+  background: #0f1e26 !important;
+  border-color: var(--color-border) !important;
+}
 
+.brand small,
+.intro,
+.connection,
+.hint,
+.muted,
+.monster-source,
+.character-card p,
+.monster-card p,
+.roll-entry-top span,
+.roll-entry p,
+.trait-view p {
+  color: var(--color-text-muted) !important;
+}
 
-button,.secondary,.topbar nav button,.player-tabs button{background:#1b2a33!important;color:#b5bec3!important;border:1px solid #3a4a52!important}
-button.active,.topbar nav button.active,.player-tabs button.active{background:#5fe6e0!important;color:#0f1e26!important;border-color:#5fe6e0!important}
-.primary,button.primary{background:#5fe6e0!important;color:#0f1e26!important;border-color:#5fe6e0!important}
-.character-card p,.monster-card p,.roll-entry-top span,.roll-entry p,.trait-view p{color:#b5bec3!important}
-.card-symbol,.roll-result b,.trait-group h3{color:#5fe6e0!important}
-.roll-entry,.trait-view,.traits-preview,.subheading{border-color:#3a4a52!important}
-.toast{background:#1b2a33!important;color:#fff!important;border-color:#3fb8b8!important}
+.brand-mark,
+.eyebrow,
+.card-symbol,
+.roll-result b,
+.trait-group h3 {
+  color: var(--color-accent) !important;
+}
 
+.panel,
+.character-card,
+.monster-card,
+.trait-editor,
+.import-box,
+.ability,
+.rolls-panel,
+.roll-history {
+  background: var(--color-surface) !important;
+  color: var(--color-text) !important;
+  border: 1px solid var(--color-border-accent) !important;
+}
 
+input,
+textarea,
+select {
+  background: var(--color-background) !important;
+  color: var(--color-text) !important;
+  border: 1px solid var(--color-border) !important;
+}
 
+button,
+.secondary,
+.topbar nav button,
+.player-tabs button {
+  background: var(--color-surface-raised) !important;
+  color: var(--color-text-muted) !important;
+  border: 1px solid var(--color-border) !important;
+}
 
+button.active,
+.topbar nav button.active,
+.player-tabs button.active,
+.primary,
+button.primary {
+  background: var(--color-accent) !important;
+  color: #0f1e26 !important;
+  border-color: var(--color-accent) !important;
+}
 
-/* Contraste global consistente */
-:root,html,body{background:#0b171d!important;color:#fff!important}
-body{background:radial-gradient(ellipse at 50% 0%,#18343a 0,#0f1e26 42%,#0b171d 100%)!important}
-.panel,.character-card,.monster-card,.trait-editor,.import-box,.ability,.rolls-panel,.roll-history{background:#13262e!important;color:#fff!important}
-input,textarea,select{background:#0b171d!important;color:#fff!important}
-button,.secondary,.topbar nav button,.player-tabs button{background:#1b2a33!important;color:#b5bec3!important}
-button.active,.player-tabs button.active,.primary{background:#5fe6e0!important;color:#0f1e26!important}
+.roll-entry,
+.trait-view,
+.traits-preview,
+.subheading {
+  border-color: var(--color-border) !important;
+}
 
+.toast {
+  background: var(--color-surface-raised) !important;
+  color: var(--color-text) !important;
+  border-color: var(--color-accent-strong) !important;
+}
 
 /* El retrato del personaje se muestra únicamente en la cabecera de la hoja. */
 .nautical-sheet .portrait-frame {
