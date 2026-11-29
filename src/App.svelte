@@ -6883,7 +6883,7 @@ import ITEMS from './items.json';
 
   function enhanceBuilderSelects(root:ParentNode=document) {
     root.querySelectorAll<HTMLSelectElement>('.builder-panel select').forEach(select => {
-      const options=Array.from(select.options).filter(option => option.value !== '' || option.textContent?.trim());
+      const options=Array.from(select.options).filter(option => option.value !== '' && !/^(elige|selecciona|seleccionar)\\b/i.test(option.textContent?.trim()||''));
       const signature=options.map(option=>[option.value,option.textContent,option.disabled].join('|')).join('::');
       let wrapper=select.nextElementSibling as HTMLElement|null;
       if(!wrapper?.classList.contains('builder-select-options')) {
