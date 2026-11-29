@@ -1349,7 +1349,7 @@ import { onMount } from 'svelte';
     alignment: string; method: string; abilities: Record<string, number>; feat: string;
     abilityIncreaseMode: 'two' | 'three'; abilityIncrease2: string; abilityIncrease1: string;
     abilityIncrease3: string; backgroundEquipment: 'A' | 'B'; backgroundToolChoice: string; classEquipmentChoice: string;
-    classSkillChoices: string[]; classToolsChoices: string[]; classSpecialChoice: string; classExpertise: string[];
+    classSkillChoices: string[]; classToolsChoices: string[]; classSpecialChoice: string; classSpellSelectionMode: 'manual' | 'suggested'; classExpertise: string[];
     weaponMasteries: string[]; selectedCantrips: string[]; selectedSpells: string[];
     wizardSpellbook: string[]; speciesChoice: string; speciesMagicAbility: string;
     speciesSkill: string; speciesExtraFeat: string; speciesSize: string; speciesBreathShape: string;
@@ -1670,7 +1670,7 @@ import { onMount } from 'svelte';
     name: '', player: '', portrait: '', age: '', height: '', appearance: '', personality: '', ideals: '', bonds: '', flaws: '', className: 'Guerrero', species: 'Humano', background: 'Soldado',
     alignment: 'Neutral', method: 'standard',
     abilities: { Fuerza: 15, Destreza: 14, Constitución: 13, Inteligencia: 12, Sabiduría: 10, Carisma: 8 },
-    feat: 'Atacante salvaje', abilityIncreaseMode: 'two', abilityIncrease2: 'Fuerza', abilityIncrease1: 'Destreza', abilityIncrease3: 'Constitución', backgroundEquipment: 'A', backgroundToolChoice: '', classEquipmentChoice: 'A', classSkillChoices: [], classToolsChoices: [], classSpecialChoice: '', classExpertise: [], weaponMasteries: [], selectedCantrips: [], selectedSpells: [], wizardSpellbook: [], speciesChoice: '', speciesMagicAbility: '', speciesSkill: '', speciesExtraFeat: 'Habilidoso', speciesSize: '', speciesBreathShape: 'Cono', backgroundFeatChoices: [], speciesFeatChoices: [], languages: [], rogueLanguage: '', backgroundMagicCantrips: [], backgroundMagicSpell: '', backgroundMagicAbility: 'Inteligencia', warlockTomeCantrips: [], warlockTomeRituals: [], speciesMagicCantrips: [], speciesMagicSpell: '', speciesFeatMagicAbility: 'Inteligencia', skills: '', tools: '', equipment: '', traits: '', spells: '', notes: ''
+    feat: 'Atacante salvaje', abilityIncreaseMode: 'two', abilityIncrease2: 'Fuerza', abilityIncrease1: 'Destreza', abilityIncrease3: 'Constitución', backgroundEquipment: 'A', backgroundToolChoice: '', classEquipmentChoice: 'A', classSkillChoices: [], classToolsChoices: [], classSpecialChoice: '', classSpellSelectionMode: 'manual', classExpertise: [], weaponMasteries: [], selectedCantrips: [], selectedSpells: [], wizardSpellbook: [], speciesChoice: '', speciesMagicAbility: '', speciesSkill: '', speciesExtraFeat: 'Habilidoso', speciesSize: '', speciesBreathShape: 'Cono', backgroundFeatChoices: [], speciesFeatChoices: [], languages: [], rogueLanguage: '', backgroundMagicCantrips: [], backgroundMagicSpell: '', backgroundMagicAbility: 'Inteligencia', warlockTomeCantrips: [], warlockTomeRituals: [], speciesMagicCantrips: [], speciesMagicSpell: '', speciesFeatMagicAbility: 'Inteligencia', skills: '', tools: '', equipment: '', traits: '', spells: '', notes: ''
   });
   let builderData: BuilderData = createInitialBuilderData();
   function resetBuilder() {
@@ -1942,6 +1942,7 @@ import { onMount } from 'svelte';
     builderData.classSkillChoices = [];
     builderData.classToolsChoices = [];
     builderData.classSpecialChoice = BUILDER_CLASS_DATA[className].specialOptions.length === 1 ? BUILDER_CLASS_DATA[className].specialOptions[0] : '';
+    builderData.classSpellSelectionMode = 'manual';
     builderData.warlockTomeCantrips = [];
     builderData.warlockTomeRituals = [];
     builderData.classExpertise = [];
@@ -2400,7 +2401,38 @@ import { onMount } from 'svelte';
   }
 
   const BUILDER_WEAPON_MASTERY_OPTIONS = ['Alabarda','Arco corto','Arco largo','Ballesta de mano','Ballesta pesada','Ballesta ligera','Bastón','Cerbatana','Cimitarra','Daga','Dardo','Espada corta','Espada larga','Espadón','Estoque','Garrote','Garrote grande','Guja','Honda','Hacha a dos manos','Hacha de mano','Hacha de guerra','Hoz','Jabalina','Lanza','Lanza de caballería','Látigo','Lucero del alba','Mangual','Martillo de guerra','Martillo ligero','Maza','Maza a dos manos','Mosquete','Pica','Pico de guerra','Pistola','Tridente'];
-  const BUILDER_SPELL_LISTS: Record<string,{cantrips:string[];level1:string[]}> = {"Bardo":{"cantrips":["Amistad","Burla dañina","Guardia de cuchillas","Ilusión menor","Impacto certero","Luces danzantes","Luz","Mano de mago","Mensaje","Prestidigitación","Reparar","Tronar","Voluta estelar"],"level1":["Caída de pluma","Curar heridas","Detectar magia","Disfrazarse","Dormir","Encantar animal","Entender idiomas","Fuego feérico","Hablar con los animales","Hechizar persona","Heroísmo","Identificar","Imagen silenciosa","Ola atronadora","Orden imperiosa","Palabra de curación","Perdición","Risa horrible de Tasha","Rociada de color","Sirviente invisible","Susurros discordantes","Texto ilusorio","Zancada prodigiosa"]},"Brujo":{"cantrips":["Amistad","Descarga sobrenatural","Fragmento mental","Guardia de cuchillas","Ilusión menor","Impacto certero","Mano de mago","Prestidigitación","Rociada venenosa","Tañido por los muertos","Toque helado","Tronar"],"level1":["Armadura de Agathys","Brazos de Hadar","Detectar magia","Entender idiomas","Hablar con los animales","Hechizar persona","Maleficio","Perdición","Protección contra el bien y el mal","Rayo de hechicería","Reprensión infernal","Retirada expeditiva","Risa horrible de Tasha","Sirviente invisible","Texto ilusorio"]},"Clérigo":{"cantrips":["Guía","Llama sagrada","Luz","Palabra de resplandor","Piedad con los moribundos","Reparar","Resistencia","Tañido por los muertos","Taumaturgia"],"level1":["Bendición","Crear o destruir agua","Curar heridas","Detectar el bien y el mal","Detectar magia","Detectar venenos y enfermedades","Escudo de fe","Infligir heridas","Orden imperiosa","Palabra de curación","Perdición","Protección contra el bien y el mal","Purificar comida y bebida","Saeta guía","Santuario"]},"Druida":{"cantrips":["Crear llama","Elementalismo","Guía","Látigo de espinas","Mensaje","Piedad con los moribundos","Reparar","Resistencia","Rociada venenosa","Saber druídico","Shillelagh","Tronar","Voluta estelar"],"level1":["Buenas bayas","Crear o destruir agua","Cuchillo de hielo","Curar heridas","Detectar magia","Detectar venenos y enfermedades","Encantar animal","Enmarañar","Fuego feérico","Hablar con los animales","Hechizar persona","Nube de oscurecimiento","Ola atronadora","Palabra de curación","Protección contra el bien y el mal","Purificar comida y bebida","Salto","Zancada prodigiosa"]},"Explorador":{"cantrips":[],"level1":["Alarma","Buenas bayas","Curar heridas","Detectar magia","Detectar venenos y enfermedades","Encantar animal","Enmarañar","Golpe apresador","Hablar con los animales","Marca del cazador","Nube de oscurecimiento","Salto","Tormenta de espinas","Zancada prodigiosa"]},"Hechicero":{"cantrips":["Agarre electrizante","Amistad","Descarga de fuego","Elementalismo","Estallido mágico","Fragmento mental","Guardia de cuchillas","Ilusión menor","Impacto certero","Luces danzantes","Luz","Mano de mago","Mensaje","Prestidigitación","Rayo de escarcha","Reparar","Rociada venenosa","Salpicadura ácida","Toque helado","Tronar"],"level1":["Armadura de mago","Caída de pluma","Cuchillo de hielo","Detectar magia","Disfrazarse","Dormir","Entender idiomas","Escudo","Falsa vida","Grasa","Hechizar persona","Imagen silenciosa","Manos ardientes","Nube de oscurecimiento","Ola atronadora","Orbe cromático","Proyectil mágico","Rayo de hechicería","Rayo nauseabundo","Retirada expeditiva","Rociada de color","Salto"]},"Mago":{"cantrips":["Agarre electrizante","Amistad","Descarga de fuego","Elementalismo","Fragmento mental","Guardia de cuchillas","Ilusión menor","Impacto certero","Luces danzantes","Luz","Mano de mago","Mensaje","Prestidigitación","Rayo de escarcha","Reparar","Rociada venenosa","Salpicadura ácida","Tañido por los muertos","Toque helado","Tronar"],"level1":["Alarma","Armadura de mago","Caída de pluma","Cuchillo de hielo","Detectar magia","Disco flotante de Tenser","Disfrazarse","Dormir","Encontrar familiar","Entender idiomas","Escudo","Falsa vida","Grasa","Hechizar persona","Identificar","Imagen silenciosa","Manos ardientes","Nube de oscurecimiento","Ola atronadora","Orbe cromático","Protección contra el bien y el mal","Proyectil mágico","Rayo de hechicería","Rayo nauseabundo","Retirada expeditiva","Risa horrible de Tasha","Rociada de color","Salto","Sirviente invisible","Texto ilusorio","Zancada prodigiosa"]},"Paladín":{"cantrips":[],"level1":["Bendición","Castigo abrasador","Castigo atronador","Castigo divino","Castigo furioso","Curar heridas","Detectar el bien y el mal","Detectar magia","Detectar venenos y enfermedades","Duelo forzado","Escudo de fe","Favor divino","Heroísmo","Orden imperiosa","Protección contra el bien y el mal","Purificar comida y bebida"]}};
+  const BUILDER_SPELL_LISTS: Record<string,{cantrips:string[];level1:string[]}> = {"Bardo":{"cantrips":["Amistad","Burla dañina","Guardia de cuchillas","Ilusión menor","Impacto certero","Luces danzantes","Luz","Mano de mago","Mensaje","Prestidigitación","Reparar","Tronar","Voluta estelar"],"level1":["Caída de pluma","Curar heridas","Detectar magia","Disfrazarse","Dormir","Encantar animal","Entender idiomas","Fuego feérico","Hablar con los animales","Hechizar persona","Heroísmo","Identificar","Imagen silenciosa","Ola atronadora","Orden imperiosa","Palabra de curación","Perdición","Risa horrible de Tasha","Rociada de color","Sirviente invisible","Susurros discordantes","Texto ilusorio","Zancada prodigiosa"]},"Brujo":{"cantrips":["Amistad","Descarga sobrenatural","Fragmento mental","Guardia de cuchillas","Ilusión menor","Impacto certero","Mano de mago","Prestidigitación","Rociada venenosa","Tañido por los muertos","Toque helado","Tronar"],"level1":["Armadura de Agathys","Brazos de Hadar","Detectar magia","Entender idiomas","Hablar con los animales","Hechizar persona","Maleficio","Perdición","Protección contra el bien y el mal","Rayo de hechicería","Reprensión infernal","Retirada expeditiva","Risa horrible de Tasha","Sirviente invisible","Texto ilusorio"]},"Clérigo":{"cantrips":["Guía","Llama sagrada","Luz","Palabra de resplandor","Piedad con los moribundos","Reparar","Resistencia","Tañido por los muertos","Taumaturgia"],"level1":["Bendición","Crear o destruir agua","Curar heridas","Detectar el bien y el mal","Detectar magia","Detectar venenos y enfermedades","Escudo de fe","Infligir heridas","Orden imperiosa","Palabra de curación","Perdición","Protección contra el bien y el mal","Purificar comida y bebida","Saeta guía","Santuario"]},"Druida":{"cantrips":["Crear llama","Elementalismo","Guía","Látigo de espinas","Mensaje","Piedad con los moribundos","Reparar","Resistencia","Rociada venenosa","Saber druídico","Shillelagh","Tronar","Voluta estelar"],"level1":["Buenas bayas","Crear o destruir agua","Cuchillo de hielo","Curar heridas","Detectar magia","Detectar venenos y enfermedades","Encantar animal","Enmarañar","Fuego feérico","Hechizar persona","Nube de oscurecimiento","Ola atronadora","Palabra de curación","Protección contra el bien y el mal","Purificar comida y bebida","Salto","Zancada prodigiosa"]},"Explorador":{"cantrips":[],"level1":["Alarma","Buenas bayas","Curar heridas","Detectar magia","Detectar venenos y enfermedades","Encantar animal","Enmarañar","Golpe apresador","Hablar con los animales","Nube de oscurecimiento","Salto","Tormenta de espinas","Zancada prodigiosa"]},"Hechicero":{"cantrips":["Agarre electrizante","Amistad","Descarga de fuego","Elementalismo","Estallido mágico","Fragmento mental","Guardia de cuchillas","Ilusión menor","Impacto certero","Luces danzantes","Luz","Mano de mago","Mensaje","Prestidigitación","Rayo de escarcha","Reparar","Rociada venenosa","Salpicadura ácida","Toque helado","Tronar"],"level1":["Armadura de mago","Caída de pluma","Cuchillo de hielo","Detectar magia","Disfrazarse","Dormir","Entender idiomas","Escudo","Falsa vida","Grasa","Hechizar persona","Imagen silenciosa","Manos ardientes","Nube de oscurecimiento","Ola atronadora","Orbe cromático","Proyectil mágico","Rayo de hechicería","Rayo nauseabundo","Retirada expeditiva","Rociada de color","Salto"]},"Mago":{"cantrips":["Agarre electrizante","Amistad","Descarga de fuego","Elementalismo","Fragmento mental","Guardia de cuchillas","Ilusión menor","Impacto certero","Luces danzantes","Luz","Mano de mago","Mensaje","Prestidigitación","Rayo de escarcha","Reparar","Rociada venenosa","Salpicadura ácida","Tañido por los muertos","Toque helado","Tronar"],"level1":["Alarma","Armadura de mago","Caída de pluma","Cuchillo de hielo","Detectar magia","Disco flotante de Tenser","Disfrazarse","Dormir","Encontrar familiar","Entender idiomas","Escudo","Falsa vida","Grasa","Hechizar persona","Identificar","Imagen silenciosa","Manos ardientes","Nube de oscurecimiento","Ola atronadora","Orbe cromático","Protección contra el bien y el mal","Proyectil mágico","Rayo de hechicería","Rayo nauseabundo","Retirada expeditiva","Risa horrible de Tasha","Rociada de color","Salto","Sirviente invisible","Texto ilusorio","Zancada prodigiosa"]},"Paladín":{"cantrips":[],"level1":["Bendición","Castigo abrasador","Castigo atronador","Castigo divino","Castigo furioso","Curar heridas","Detectar el bien y el mal","Detectar magia","Detectar venenos y enfermedades","Duelo forzado","Escudo de fe","Favor divino","Heroísmo","Orden imperiosa","Protección contra el bien y el mal","Purificar comida y bebida"]}};
+  const BUILDER_SUGGESTED_SPELLS: Record<string,{cantrips:string[];extraCantrip?:string;spells:string[];spellbook?:string[]}> = {
+    'Bardo':{cantrips:['Burla dañina','Mano de mago'],spells:['Curar heridas','Fuego feérico','Palabra de curación','Susurros discordantes']},
+    'Brujo':{cantrips:['Descarga sobrenatural','Fragmento mental'],spells:['Armadura de Agathys','Maleficio']},
+    'Clérigo':{cantrips:['Guía','Llama sagrada','Taumaturgia'],extraCantrip:'Resistencia',spells:['Bendición','Curar heridas','Saeta guía','Escudo de fe']},
+    'Druida':{cantrips:['Guía','Látigo de espinas'],extraCantrip:'Saber druídico',spells:['Buenas bayas','Curar heridas','Enmarañar','Fuego feérico']},
+    'Explorador':{cantrips:[],spells:['Curar heridas','Enmarañar']},
+    'Hechicero':{cantrips:['Descarga de fuego','Guardia de cuchillas','Mano de mago','Rayo de escarcha'],spells:['Escudo','Proyectil mágico']},
+    'Mago':{cantrips:['Descarga de fuego','Ilusión menor','Mano de mago'],spellbook:['Alarma','Armadura de mago','Detectar magia','Escudo','Encontrar familiar','Proyectil mágico'],spells:['Armadura de mago','Escudo','Encontrar familiar','Proyectil mágico']},
+    'Paladín':{cantrips:[],spells:['Bendición','Escudo de fe']}
+  };
+  function builderSetClassSpellSelectionMode(mode:'manual'|'suggested') {
+    if(mode==='manual') {
+      builderData={...builderData,classSpellSelectionMode:'manual'};
+      builderStepError='';
+      return;
+    }
+    const suggested=BUILDER_SUGGESTED_SPELLS[builderData.className];
+    if(!suggested) return;
+    const bonusCantrip=(builderData.className==='Clérigo'&&builderData.classSpecialChoice==='Taumaturgo')||(builderData.className==='Druida'&&builderData.classSpecialChoice==='Naturalista');
+    const selectedCantrips=[...suggested.cantrips];
+    if(bonusCantrip&&suggested.extraCantrip) selectedCantrips.push(suggested.extraCantrip);
+    const wizardSpellbook=builderData.className==='Mago'?[...(suggested.spellbook||[])]:[];
+    builderData={
+      ...builderData,
+      classSpellSelectionMode:'suggested',
+      selectedCantrips,
+      selectedSpells:[...suggested.spells],
+      wizardSpellbook
+    };
+    builderStepError='';
+  }
   const BUILDER_TOME_CANTRIPS = [...new Set(Object.values(BUILDER_SPELL_LISTS).flatMap(list => list.cantrips))].sort();
   const BUILDER_TOME_RITUALS = ['Alarma','Detectar magia','Detectar venenos y enfermedades','Disco flotante de Tenser','Encontrar familiar','Entender idiomas','Hablar con los animales','Identificar','Purificar comida y bebida','Sirviente invisible','Texto ilusorio'];
   const BUILDER_HIT_DIE: Record<string,number> = {'Bárbaro':12,'Guerrero':10,'Paladín':10,'Explorador':10,'Bardo':8,'Brujo':8,'Clérigo':8,'Druida':8,'Hechicero':6,'Mago':6,'Monje':8,'Pícaro':8};
@@ -2688,11 +2720,22 @@ import { onMount } from 'svelte';
       : null;
   }
   function builderToggleChoice(field:BuilderChoiceField, choice:string, max:number, event:Event) {
-    const current=builderData[field] as string[];
-    const checked=(event.currentTarget as HTMLInputElement).checked;
-    if(checked) { if(current.includes(choice)||current.length>=max) return; builderData={...builderData,[field]:[...current,choice]}; }
-    else builderData={...builderData,[field]:current.filter(value=>value!==choice)};
-    const updated = builderData[field] as string[];
+    const current=[...(builderData[field] as string[])];
+    const checkbox=event.currentTarget as HTMLInputElement;
+    const checked=checkbox.checked;
+    let updated:string[];
+    if(checked) {
+      if(current.includes(choice)) return;
+      if(current.length>=max) { checkbox.checked=false; return; }
+      updated=[...current,choice];
+    } else {
+      updated=current.filter(value=>value!==choice);
+    }
+    const nextData:any={...builderData,[field]:updated};
+    if(field==='wizardSpellbook'&&!checked) {
+      nextData.selectedSpells=builderData.selectedSpells.filter(value=>value!==choice);
+    }
+    builderData=nextData;
     choiceCursorProgress = {...choiceCursorPosition,count:updated.length,max};
     builderStepError='';
   }
@@ -7829,6 +7872,15 @@ import './styles/character-portrait-picker.css';
             {:else if builderStep===8}
               <h3>09. Magia y conjuros</h3>
               <p class="muted">Solo aparecen las elecciones mágicas que corresponden a tu clase. Las elecciones de dotes y linajes permanecen junto a su origen.</p>
+              {#if BUILDER_CLASS_DATA[builderData.className].cantrips>0 || BUILDER_CLASS_DATA[builderData.className].spells>0}
+                <div class="builder-choice-wrapper">
+                  <strong>¿Cómo quieres elegir la magia de clase?</strong>
+                  <div class="builder-checkbox-grid">
+                    <label class="builder-checkbox"><input type="radio" name="class-spell-selection-mode" checked={builderData.classSpellSelectionMode==='manual'} on:change={()=>builderSetClassSpellSelectionMode('manual')} /><span>Elegir conjuros manualmente</span><small class="builder-option-description">Selecciona cada truco y conjuro de las listas de tu clase.</small></label>
+                    <label class="builder-checkbox"><input type="radio" name="class-spell-selection-mode" checked={builderData.classSpellSelectionMode==='suggested'} on:change={()=>builderSetClassSpellSelectionMode('suggested')} /><span>Usar lista de conjuros sugerida</span><small class="builder-option-description">Carga automáticamente una selección inicial para tu clase. Puedes modificarla después.</small></label>
+                  </div>
+                </div>
+              {/if}
               {#if builderData.className === 'Brujo' && builderData.classSpecialChoice === 'Pacto del grimorio'}
                 <div class="builder-info"><strong>Pacto del grimorio</strong><p>Elige tres trucos y dos conjuros de nivel 1 con la etiqueta de ritual. Estos se añaden a los beneficios de tu invocación.</p></div>
                 <div class="builder-choice-wrapper"><strong>Trucos del grimorio</strong><div class="builder-choice-field"><div class="builder-choice-heading"><strong>Trucos del grimorio</strong><span>{builderData.warlockTomeCantrips.length}/{3}</span></div><div class="builder-checkbox-grid">{#each BUILDER_TOME_CANTRIPS.filter(spell => !builderData.selectedCantrips.includes(spell)) as spell}<label class="builder-checkbox"><input type="checkbox" checked={builderData.warlockTomeCantrips.includes(spell)} on:change={(event) => builderToggleChoice('warlockTomeCantrips',spell,3,event)} disabled={!builderData.warlockTomeCantrips.includes(spell) && builderData.warlockTomeCantrips.length >= (3)} /><span>{spell}</span><small class="builder-option-description">{builderSpellInfo(spell)?.level === 0 ? 'Truco' : 'Nivel ' + (builderSpellInfo(spell)?.level ?? '—')} · {builderSpellInfo(spell)?.school || 'Conjuro'}</small><small class="builder-option-description">{builderSpellInfo(spell)?.description || 'Descripción no disponible.'}</small></label>{/each}</div></div></div>
