@@ -48,8 +48,14 @@
     gap:7px!important;
     margin:0 0 .45rem!important;
   }
-  .builder-step-track>span{
+  .builder-step-track>button{
     display:flex!important;
+    appearance:none!important;
+    width:100%!important;
+    min-height:36px!important;
+    text-align:left!important;
+    font:inherit!important;
+    cursor:pointer!important;
     min-width:0!important;
     align-items:center!important;
     gap:7px!important;
@@ -79,37 +85,41 @@
     text-overflow:ellipsis!important;
     white-space:nowrap!important;
   }
-  .builder-step-track>span.complete{
+  .builder-step-track>button.complete{
     border-color:#3a6870!important;
     background:#13262e!important;
   }
-  .builder-step-track>span.complete b{
+  .builder-step-track>button.complete b{
     border-color:#3fb8b8!important;
     background:#18343a!important;
     color:#5fe6e0!important;
   }
   
-  .builder-step-track>span.current{
+  .builder-step-track>button.current{
     border-color:#5fe6e0!important;
     background:#18343a!important;
     box-shadow:inset 0 0 0 1px #5fe6e022,0 0 14px #5fe6e014!important;
   }
-  .builder-step-track>span.current b{
+  .builder-step-track>button.current b{
     border-color:#5fe6e0!important;
     background:#5fe6e0!important;
     color:#0f1e26!important;
   }
-  .builder-step-track>span.current small{color:#fff!important}
-  .builder-step-track>span.valid-complete{
+  .builder-step-track>button.current small{color:#fff!important}
+  .builder-step-track>button.valid-complete{
     border-color:#3f9b68!important;
     background:#143326!important;
   }
-  .builder-step-track>span.valid-complete b{
+  .builder-step-track>button.valid-complete b{
     border-color:#55d68b!important;
     background:#55d68b!important;
     color:#092016!important;
   }
-  .builder-step-track>span.valid-complete small{color:#b9f3ce!important}
+  .builder-step-track>button.valid-complete small{color:#b9f3ce!important}
+  .builder-step-track>button:disabled{cursor:default!important}
+  .builder-step-track>button:not(:disabled):hover{border-color:#5fe6e0!important;background:#18343a!important;transform:translateY(-1px)!important}
+  .builder-step-track>button:focus-visible{outline:3px solid #5fe6e0!important;outline-offset:2px!important}
+  .builder-step-track>button:disabled:not(.current):not(.complete):not(.valid-complete){opacity:.55!important}
   .builder-panel>h3{
     margin:.45rem 0 0!important;
     color:#fff!important;
@@ -311,7 +321,7 @@
   }
   @media(max-width:520px){
     .builder-step-track{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:5px!important}
-    .builder-step-track>span{padding:6px!important;gap:5px!important}
+    .builder-step-track>button{padding:6px!important;gap:5px!important}
     .builder-step-track small{font-size:.59rem!important}
     .builder-panel .builder-class-grid{grid-template-columns:1fr!important}
     .builder-actions{position:static!important}
