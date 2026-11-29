@@ -7455,11 +7455,6 @@ import './styles/character-portrait-picker.css';
               <section class="builder-portrait-picker" aria-label="Retrato del personaje">
                 <div class="builder-portrait-heading">
                   <strong>Retrato del personaje</strong>
-                  <div class="builder-portrait-actions">
-                    <button type="button" on:click={() => portraitFileInput?.click()}>Subir imagen</button>
-                    <button type="button" class:active={!builderData.portrait} on:click={() => builderData = {...builderData,portrait:''}}>Sin retrato</button>
-                    <input bind:this={portraitFileInput} type="file" accept="image/*" hidden on:change={chooseUploadedPortrait} />
-                  </div>
                 </div>
                 {#if portraitPickerError}<p class="portrait-picker-error">{portraitPickerError}</p>{/if}
                 {#if portraitLoading}<p class="muted">Cargando retratos…</p>{/if}
