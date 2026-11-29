@@ -1878,21 +1878,11 @@ import { onMount } from 'svelte';
   function builderMoveClass(direction:number) {
     builderClassSlideIndex = (builderClassSlideIndex + direction + BUILDER_CLASSES.length) % BUILDER_CLASSES.length;
   }
-  let builderBackgroundSelectionToken=0;
   function builderMoveBackground(direction:number) {
-    builderBackgroundSelectionToken++;
     builderBackgroundSlideIndex = (builderBackgroundSlideIndex + direction + BUILDER_BACKGROUNDS.length) % BUILDER_BACKGROUNDS.length;
   }
   function builderChooseBackgroundCard() {
-    const selectedBackground=BUILDER_BACKGROUNDS[builderBackgroundSlideIndex];
-    builderChooseBackground(selectedBackground);
-    const token=++builderBackgroundSelectionToken;
-    window.setTimeout(() => {
-      if(token!==builderBackgroundSelectionToken || builderStep!==2 || builderData.background!==selectedBackground) return;
-      builderBackgroundSetup=true;
-      builderStepError='';
-      keepBuilderAtTop();
-    },1500);
+    builderChooseBackground(BUILDER_BACKGROUNDS[builderBackgroundSlideIndex]);
   }
   function builderMoveSpecies(direction:number) {
     builderSpeciesSlideIndex = (builderSpeciesSlideIndex + direction + BUILDER_SPECIES.length) % BUILDER_SPECIES.length;
@@ -1963,11 +1953,7 @@ import { onMount } from 'svelte';
   }
   function builderChooseClass(className:string) {
     builderSelectClass(className);
-    window.setTimeout(() => {
-      builderStep=2;
-      builderStepError='';
-      keepBuilderAtTop();
-    }, 1500);
+    builderStepError='';
   }
   const BUILDER_SPECIES = ['Aasimar','Dracónido','Enano','Elfo','Gnomo','Goliat','Mediano','Humano','Orco','Tiefling'];
   const BUILDER_BACKGROUNDS = ['Acólito','Animador','Artesano','Campesino','Charlatán','Comerciante','Criminal','Ermitaño','Erudito','Escriba','Guardia','Guía','Marinero','Noble','Soldado','Vagabundo'];
@@ -2734,10 +2720,6 @@ import { onMount } from 'svelte';
   function builderChoosePortrait(portrait:string) {
     builderData={...builderData,portrait};
     builderStepError='';
-    window.setTimeout(() => {
-      builderStep=1;
-      keepBuilderAtTop();
-    }, 1500);
   }
   function builderNext() {
     if(builderStep<11) {
@@ -7930,7 +7912,8 @@ import './styles/character-portrait-picker.css';
             {/if}
             {#if builderStepError}<p class="builder-step-error" role="alert">{builderStepError}</p>{/if}
             <div class="builder-actions">
-              {#if builderStep>0 && builderStep<11 && builderStep!==1 && (builderStep!==2 || builderBackgroundSetup)}<button class="primary" on:click={builderNext}>Siguiente</button>{:else if builderStep===11}<button type="button" class="primary" on:click={finishBuilder}>Guardar cambios y abrir ficha</button>{/if}
+              {#if builderStep>0}<button type="button" class="secondary" on:click={builderBack}>Anterior</button>{/if}
+              {#if builderStep<11}<button type="button" class="primary" on:click={builderNext}>Siguiente</button>{:else if builderStep===11}<button type="button" class="primary" on:click={finishBuilder}>Guardar cambios y abrir ficha</button>{/if}
             </div>
           {:else}
 <div class="section-heading"><h3>Personaje generado</h3><span class="count">Nivel 1</span></div>
