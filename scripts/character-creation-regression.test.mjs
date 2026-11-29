@@ -324,8 +324,8 @@ test('Acciones muestra solo armas que siguen en inventario y la eliminación ace
 test('el retrato de la hoja se reserva para la cabecera y no aparece en el contenido inferior', () => {
   assert.match(app, /class="portrait-frame">\{#if sheet\.portrait\}/);
   assert.match(app, /nautical-header/);
-  assert.match(styles, /nautical-sheet \.portrait-frame/);
-  assert.match(styles, /nautical-sheet \.nautical-header \.portrait-frame/);
+  assert.match(appStyles, /nautical-sheet \.portrait-frame/);
+  assert.match(appStyles, /nautical-sheet \.nautical-header \.portrait-frame/);
 });
 
 test('el Máster abre Ver ficha en la interfaz completa del jugador y edita el registro compartido', () => {
