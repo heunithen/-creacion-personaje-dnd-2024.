@@ -172,6 +172,12 @@ test('las dotes del trasfondo bloquean competencias ya concedidas por la especie
   assert.match(helper, /source==='background'[\s\S]*?builderData\.speciesSkill[\s\S]*?builderData\.speciesFeatChoices/);
 });
 
+test('las dotes sin elecciones no exigen tres competencias (por ejemplo, Atacante salvaje del Soldado)', () => {
+  assert.match(app, /function builderValidFeatChoices\(feat:string, choices:string\[\], source:'background'\|'species'\)\s*\{\s*const options=builderFeatChoiceOptions\(feat\);\s*if\(options\.length===0\) return choices\.length===0;/);
+  assert.match(app, /background: 'Soldado'/);
+  assert.match(app, /feat: 'Atacante salvaje'/);
+});
+
 test('las competencias duplicadas siguen visibles, pero deshabilitadas en todas las elecciones', () => {
   assert.match(app, /function builderAvailableSpeciesSkills\(\)\s*\{\s*return builderData\.species==='Elfo'\?ELF_BONUS_SKILLS:BUILDER_SKILL_OPTIONS;/);
   assert.match(app, /option disabled=\{builderSkillChoiceBlocked\(skill,'species'\) && skill!==builderData\.speciesSkill\}/);
