@@ -2290,7 +2290,7 @@ import { onMount } from 'svelte';
   function builderFeatChoiceBlocked(feat:string, source:'background'|'species') {
     const background=BUILDER_BACKGROUND_DATA[builderData.background];
     const backgroundTool=builderBackgroundToolDisplay();
-    const classTool=(BUILDER_CLASS_DATA[builderData.className]?.tool||'').replace(/\\.$/,'');
+    const classTool=(BUILDER_CLASS_DATA[builderData.className]?.tool||'').replace(/\.$/,'');
     return source==='background'
       ? [...background.skills,backgroundTool,classTool,...builderData.classSkillChoices,...builderData.classToolsChoices].filter(Boolean)
       : [...background.skills,builderData.speciesSkill,backgroundTool,classTool,...builderData.backgroundFeatChoices,...builderData.classSkillChoices,...builderData.classToolsChoices].filter(Boolean);
@@ -2609,7 +2609,7 @@ import { onMount } from 'svelte';
       const validTools=builderData.className==='Bardo'?BUILDER_MUSICAL_INSTRUMENTS:builderData.className==='Monje'?[...BUILDER_ARTISAN_TOOLS,...BUILDER_MUSICAL_INSTRUMENTS]:[];
       const featTools=[...builderData.backgroundFeatChoices,...builderData.speciesFeatChoices].filter(choice=>BUILDER_FEAT_TOOL_OPTIONS.includes(choice));
       const backgroundTool=builderBackgroundToolDisplay();
-      const classTool=(cls.tool||'').replace(/\\.$/,'');
+      const classTool=(cls.tool||'').replace(/\.$/,'');
       const allToolChoices=[classTool,backgroundTool,...featTools,...builderData.classToolsChoices].filter(Boolean);
       add(!isValidUniqueSelection(builderData.classToolsChoices,validTools,expectedTools,[classTool,backgroundTool,...featTools])||new Set(allToolChoices).size!==allToolChoices.length,'Competencias con herramientas de clase: revisa la cantidad y evita repetir herramientas de clase, del trasfondo o de las dotes.');
       add(cls.specialOptions.length>0&&!cls.specialOptions.includes(builderData.classSpecialChoice),(cls.specialLabel||'Elección especial de clase')+'.');

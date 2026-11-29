@@ -108,7 +108,7 @@ test('matriz exhaustiva de 1.920 combinaciones clase × trasfondo × especie', (
     for (const [backgroundName, background] of backgroundsList) {
       const bgToolOptions = backgroundTools[backgroundName] || [];
       const backgroundTool = bgToolOptions[0] || (/a elección|a elegir/i.test(background.tool) ? '' : background.tool);
-      const classTool = (classData[className].tool||'').replace(/\\.$/,'');
+      const classTool = (classData[className].tool||'').replace(/\.$/,'');
       const blockedTools = [backgroundTool,classTool].filter(Boolean);
       const backgroundFeat = background.feat;
       const backgroundFeatOptions = optionsForFeat(backgroundFeat);
