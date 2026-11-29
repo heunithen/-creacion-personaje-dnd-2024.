@@ -172,14 +172,17 @@ test('las dotes del trasfondo bloquean competencias ya concedidas por la especie
   assert.match(helper, /source==='background'[\s\S]*?builderData\.speciesSkill[\s\S]*?builderData\.speciesFeatChoices/);
 });
 
-test('el trasfondo se selecciona desde toda la tarjeta y avanza tras 1,5 segundos sin botón Siguiente', () => {
-  assert.match(app, /function builderChooseBackgroundCard\(\)[\s\S]*?builderBackgroundSetup=true[\s\S]*?\},1500\)/);
-  assert.match(app, /class="builder-background-flyer"[^>]*on:click=\{builderChooseBackgroundCard\}/);
-  assert.match(app, /builderStep!==2 \|\| builderBackgroundSetup/);
-  assert.match(app, /builderMoveBackground\(-1\)/);
-  assert.match(app, /builderMoveBackground\(1\)/);
+test('la creación avanza únicamente con Siguiente y permite regresar con Anterior', () => {
+  assert.match(app, /function builderChoosePortrait\\(portrait:string\\)[\\s\\S]*?builderData=\\{\\.\\.\\.builderData,portrait\\};/);
+  assert.match(app, /function builderChooseClass\\(className:string\\)[\\s\\S]*?builderSelectClass\\(className\\);/);
+  assert.match(app, /function builderChooseBackgroundCard\\(\\)[\\s\\S]*?builderChooseBackground\\(BUILDER_BACKGROUNDS\\[builderBackgroundSlideIndex\\]\\);/);
+  assert.doesNotMatch(app, /function builderChoosePortrait\\(portrait:string\\)[\\s\\S]*?setTimeout/);
+  assert.doesNotMatch(app, /function builderChooseClass\\(className:string\\)[\\s\\S]*?setTimeout/);
+  assert.doesNotMatch(app, /function builderChooseBackgroundCard\\(\\)[\\s\\S]*?setTimeout/);
+  assert.match(app, /class="builder-actions"[\\s\\S]*?on:click=\\{builderBack\\}>Anterior/);
+  assert.match(app, /class="builder-actions"[\\s\\S]*?on:click=\\{builderNext\\}>Siguiente/);
+  assert.doesNotMatch(app, /builderStep!==2 \\|\\| builderBackgroundSetup/);
 });
-
 test('volver al paso del trasfondo muestra de nuevo la tarjeta y resalta la selección', () => {
   assert.match(app, /function builderGoToStep\(index:number\)[\s\S]*?if\(index===2\)\s*\{\s*builderBackgroundSetup=false;[\s\S]*?builderBackgroundSlideIndex=Math\.max\(0,BUILDER_BACKGROUNDS\.indexOf\(builderData\.background\)\)/);
   assert.match(styles, /\.builder-background-flyer\.chosen\{[^}]*filter:brightness\(1\.16\)/);
