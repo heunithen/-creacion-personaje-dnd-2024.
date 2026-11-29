@@ -7450,7 +7450,7 @@ import './styles/character-portrait-picker.css';
             </nav>
             {#if builderStep===0}
               <h3>01. Concepto del personaje</h3>
-              <p class="muted">Imagina cómo es visualmente tu personaje y elige una imagen que se parezca a lo que tienes en mente.</p>
+              <p class="muted">Imagina cómo es visualmente tu personaje y elige una imagen que más se parezca a lo que tienes en mente.</p>
               <div class="builder-info"><strong>Jugador</strong><p>{playerName || 'Nombre disponible al abrir la Forja desde Owlbear Rodeo'}</p></div>
               <section class="builder-portrait-picker" aria-label="Retrato del personaje">
                 <div class="builder-portrait-heading">
