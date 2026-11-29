@@ -7344,7 +7344,7 @@ import './styles/character-portrait-picker.css';
         <section class="panel builder-panel">
           <div class="section-heading"><h2>Creación de personaje · Nivel 1</h2><span class="count">{builderPreview ? 'Completado' : 'Etapa '+(builderStep+1)+' de 12'}</span></div>
           {#if !builderPreview || builderStep < 12}
-            <div class="builder-progress" role="progressbar" aria-label="Progreso de creación del personaje" aria-valuemin="1" aria-valuemax="12" aria-valuenow={builderStep+1}><span style="width:{((builderStep+1)/12)*100}%"></span></div>
+            <div class="builder-progress" role="progressbar" aria-label="Progreso de creación del personaje" aria-valuemin={1} aria-valuemax={12} aria-valuenow={builderStep+1}><span style="width:{((builderStep+1)/12)*100}%"></span></div>
             <nav class="builder-step-track" aria-label="Progreso de creación">
               {#each ['Concepto','Clase','Trasfondo','Especie','Características','Aumentos','Competencias','Equipo','Magia','Idiomas','Detalles','Revisión'] as stage, index}
                 <button type="button" class="builder-step-nav" class:current={index === builderStep} class:complete={index < builderStep} class:valid-complete={builderStepIsComplete(index)} aria-current={index === builderStep ? 'step' : undefined} aria-label={'Ir al paso '+(index+1)+': '+stage} disabled={index>=builderStep} on:click={()=>builderGoToStep(index)} style="appearance:none;background:transparent;border:0;color:inherit;font:inherit;padding:0;min-width:0;cursor:{index<builderStep?'pointer':'default'};opacity:{index>builderStep?'.55':'1'}">
