@@ -65,3 +65,6 @@ button.active,.player-tabs button.active,.primary{background:#5fe6e0!important;c
 .nautical-sheet .nautical-header .portrait-frame {
   display:grid!important;
 }
+
+/* Las competencias ya concedidas permanecen visibles, pero no se pueden volver a elegir. */
+.builder-choice-blocked{opacity:.42;cursor:not-allowed}
