@@ -3726,6 +3726,16 @@ import ITEMS from './items.json';
     }
   }
 
+  function editSavingThrow(ability: string, event: Event) {
+    if (!sheet) return;
+    const pair = sectionPairs(sheet.sections || []).find(item => normalizeLevelText(item.heading.name) === 'salvaciones');
+    const index = (pair?.heading.stats || []).findIndex(stat => normalizeLevelText(String(stat.name || '')) === normalizeLevelText(ability));
+    if (!pair || index < 0) return;
+    const target = pair.values?.stats?.[index] || pair.heading.stats![index];
+    target.value = (event.currentTarget as HTMLElement).innerText.trim();
+    sheet = { ...sheet }; scheduleAutoSync();
+  }
+
   function displayOverride(key: string, fallback: string) {
     const overrides = (sheet as any)?.displayOverrides || {};
     return String(overrides[key] ?? fallback);
@@ -7898,10 +7908,10 @@ import './styles/character-portrait-picker.css';
               <span class="sheet-kicker">D&D · 2024</span>
               <h1 class="character-name inline-edit-value" contenteditable={!webReadOnly && !demoPreview} role="textbox" aria-label="Nombre del personaje" spellcheck="false" on:blur={(e)=>{sheet.name=(e.currentTarget as HTMLElement).innerText.trim();sheet={...sheet};scheduleAutoSync();}}>{sheet.name || 'Personaje'}</h1>
               <div class="sheet-banner-meta">
-                <span class="level-up-trigger">{sheetClassName(sheet) || 'Clase sin definir'} · Nivel {sheetLevel(sheet)}</span>
-                <span>{sheetValueByNames(sheet, ['Especie','Raza']) || 'Especie sin definir'}</span>
-                <span>{sheetValueByNames(sheet, ['Trasfondo','Antecedente']) || 'Trasfondo sin definir'}</span>
-                <span>{sheetValueByNames(sheet, ['Nombre del jugador','Jugador']) || playerName || 'Jugador'}</span>
+                <span class="level-up-trigger"><span class="inline-edit-value" contenteditable={!webReadOnly && !demoPreview} role="textbox" spellcheck="false" on:blur={(e)=>editNamedSheetValue(['Clase'],e)}>{sheetClassName(sheet) || 'Clase sin definir'}</span> · Nivel <span class="inline-edit-value" contenteditable={!webReadOnly && !demoPreview} role="textbox" spellcheck="false" on:blur={(e)=>editNamedSheetValue(['Nivel','Nivel de clase'],e)}>{sheetLevel(sheet)}</span></span>
+                <span class="inline-edit-value" contenteditable={!webReadOnly && !demoPreview} role="textbox" spellcheck="false" on:blur={(e)=>editNamedSheetValue(['Especie','Raza'],e)}>{sheetValueByNames(sheet, ['Especie','Raza']) || 'Especie sin definir'}</span>
+                <span class="inline-edit-value" contenteditable={!webReadOnly && !demoPreview} role="textbox" spellcheck="false" on:blur={(e)=>editNamedSheetValue(['Trasfondo','Antecedente'],e)}>{sheetValueByNames(sheet, ['Trasfondo','Antecedente']) || 'Trasfondo sin definir'}</span>
+                <span class="inline-edit-value" contenteditable={!webReadOnly && !demoPreview} role="textbox" spellcheck="false" on:blur={(e)=>editNamedSheetValue(['Nombre del jugador','Jugador'],e)}>{sheetValueByNames(sheet, ['Nombre del jugador','Jugador']) || playerName || 'Jugador'}</span>
               </div>
             </div>
             {#if demoPreview}
@@ -7930,7 +7940,7 @@ import './styles/character-portrait-picker.css';
                     <div class="saving-throw-line" class:proficient={savingThrowIsProficient(String(stat.name || ''), sheet.sections || [])}>
                       <span>Salvación</span>
                       {#if saveBonus !== null}
-                        <span class="inline-edit-value" contenteditable={!webReadOnly && !demoPreview} role="textbox" aria-label={'Salvación de '+String(stat.name || '')} spellcheck="false" on:blur={(e)=>editNamedSheetValue([String(stat.name || '')+' salvación','Salvación '+String(stat.name || '')],e)}>{signedBonus(saveBonus)}</span><button type="button" class="inline-roll" title="Tirar 1d20{signedBonus(saveBonus)} en Dice+" on:click={() => sendSheetRoll('1d20' + signedBonus(saveBonus), 'Salvación de ' + String(stat.name || ''))}>🎲</button>
+                        <span class="inline-edit-value" contenteditable={!webReadOnly && !demoPreview} role="textbox" aria-label={'Salvación de '+String(stat.name || '')} spellcheck="false" on:blur={(e)=>editSavingThrow(String(stat.name || ''),e)}>{signedBonus(saveBonus)}</span><button type="button" class="inline-roll" title="Tirar 1d20{signedBonus(saveBonus)} en Dice+" on:click={() => sendSheetRoll('1d20' + signedBonus(saveBonus), 'Salvación de ' + String(stat.name || ''))}>🎲</button>
                       {:else}
                         <strong>—</strong>
                       {/if}
