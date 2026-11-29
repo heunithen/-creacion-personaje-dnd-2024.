@@ -167,6 +167,8 @@ test('matriz exhaustiva de 1.920 combinaciones clase × trasfondo × especie', (
 test('las herramientas de artesano incluyen las 17 categorías y las dotes no ofrecen competencias duplicadas', () => {
   assert.equal(artisanTools.length,17);
   for (const tool of ['Suministros de alquimista','Suministros de cervecero','Suministros de calígrafo','Suministros de pintor','Útiles de cocinero']) assert.ok(artisanTools.includes(tool),tool+' debe estar disponible como herramienta de artesano');
+  assert.ok(app.includes('function builderAvailableSpeciesSkills()'));
+  assert.ok(app.includes('builderAvailableSpeciesSkills()'));
   assert.ok(app.includes('function builderFeatChoiceBlocked('));
   assert.ok(app.includes('function builderValidFeatChoices('));
   assert.ok(app.includes('function builderBackgroundEquipmentA()'));

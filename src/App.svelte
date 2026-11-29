@@ -2295,6 +2295,12 @@ import { onMount } from 'svelte';
       ? [...background.skills,backgroundTool,classTool,...builderData.classSkillChoices,...builderData.classToolsChoices].filter(Boolean)
       : [...background.skills,builderData.speciesSkill,backgroundTool,classTool,...builderData.backgroundFeatChoices,...builderData.classSkillChoices,...builderData.classToolsChoices].filter(Boolean);
   }
+  function builderAvailableSpeciesSkills() {
+    const background=BUILDER_BACKGROUND_DATA[builderData.background];
+    const options=builderData.species==='Elfo'?ELF_BONUS_SKILLS:BUILDER_SKILL_OPTIONS;
+    const blocked=[...background.skills,...builderData.backgroundFeatChoices,...builderData.speciesFeatChoices].filter(choice=>BUILDER_SKILL_OPTIONS.includes(choice));
+    return options.filter(skill=>!blocked.includes(skill)||skill===builderData.speciesSkill);
+  }
   function builderAvailableFeatChoices(feat:string, source:'background'|'species') {
     const current=source==='background'?builderData.backgroundFeatChoices:builderData.speciesFeatChoices;
     const blocked=builderFeatChoiceBlocked(feat,source);
@@ -7717,10 +7723,10 @@ import './styles/character-portrait-picker.css';
                 <label>Aptitud mágica de linaje<select bind:value={builderData.speciesMagicAbility}><option value="">Elige la característica</option><option>Inteligencia</option><option>Sabiduría</option><option>Carisma</option></select></label>
               {/if}
                {#if builderData.species === 'Elfo'}
-                <label>Competencia adicional del elfo<select bind:value={builderData.speciesSkill}><option value="">Elige una habilidad</option>{#each ELF_BONUS_SKILLS as skill}<option>{skill}</option>{/each}</select></label>
+                <label>Competencia adicional del elfo<select bind:value={builderData.speciesSkill}><option value="">Elige una habilidad</option>{#each builderAvailableSpeciesSkills() as skill}<option>{skill}</option>{/each}</select></label>
               {/if}
               {#if builderData.species === 'Humano'}
-                <label>Ganas competencia en una habilidad adicional<select bind:value={builderData.speciesSkill}><option value="">Elige una habilidad</option>{#each ['Acrobacias','Atletismo','Conocimiento arcano','Engaño','Historia','Interpretación','Intimidación','Investigación','Juego de manos','Medicina','Naturaleza','Perspicacia','Persuasión','Percepción','Religión','Sigilo','Supervivencia','Trato con animales'] as skill}<option>{skill}</option>{/each}</select></label>
+                <label>Ganas competencia en una habilidad adicional<select bind:value={builderData.speciesSkill}><option value="">Elige una habilidad</option>{#each builderAvailableSpeciesSkills() as skill}<option>{skill}</option>{/each}</select></label>
                 <label>Dote de origen adicional humana<select bind:value={builderData.speciesExtraFeat} on:change={() => { builderData.speciesFeatChoices = []; builderData.speciesMagicCantrips = []; builderData.speciesMagicSpell = ''; }}>{#each BUILDER_FEATS.filter(feat => feat !== BUILDER_BACKGROUND_DATA[builderData.background].feat) as feat}<option>{feat}</option>{/each}</select></label>
                 {#if ['Habilidoso','Fabricante','Músico'].includes(builderData.speciesExtraFeat)}
                   <div class="builder-choice-wrapper"><strong>Elecciones de la dote adicional</strong><div class="builder-choice-field"><div class="builder-choice-heading"><strong>Opciones de la dote adicional humana</strong><span>{builderData.speciesFeatChoices.length}/{3}</span></div><div class="builder-checkbox-grid">{#each builderAvailableFeatChoices(builderData.speciesExtraFeat,'species') as choice}<label class="builder-checkbox"><input type="checkbox" checked={builderData.speciesFeatChoices.includes(choice)} on:change={(event) => builderToggleChoice('speciesFeatChoices',choice,3,event)} disabled={!builderData.speciesFeatChoices.includes(choice) && builderData.speciesFeatChoices.length >= (3)} /><span>{choice}</span>{#if builderSkillDescription(choice)}<small class="builder-skill-description">{builderSkillDescription(choice)}</small>{/if}</label>{/each}</div></div></div>
