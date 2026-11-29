@@ -62,6 +62,9 @@ jobs:
             await next.click();
             await page.locator('.builder-species-title-row h4').waitFor();
             await page.screenshot({ path: `${out}/${suffix}-04-especie.png`, fullPage: true });
+            await page.locator('.builder-species-select-action').click();
+            await page.getByRole('heading', { name: '04.1. Elecciones de especie' }).waitFor();
+            await page.screenshot({ path: `${out}/${suffix}-04b-elecciones-especie.png`, fullPage: true });
             const nextButton = page.locator('.builder-actions button.primary');
             await nextButton.scrollIntoViewIfNeeded();
             const controlBox = await nextButton.boundingBox();
