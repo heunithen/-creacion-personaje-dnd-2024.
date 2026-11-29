@@ -86,6 +86,7 @@ import { createRetryScheduler } from './retryScheduler';
   let supabasePlayerId = '';
   let supabasePlayerName = '';
   let masterViewingEntry: RoomEntry | null = null;
+  let supabaseSaveTimer: ReturnType<typeof setTimeout> | undefined;
   let supabaseSaving = false;
   const autoSyncRetry = createRetryScheduler(() => { void flushAutoSync(); });
   let webReadOnly = false;
@@ -6375,6 +6376,7 @@ import ITEMS from './items.json';
       refreshRoomSheetList();
       if (masterViewingEntry?.playerId === entry.playerId) {
         if (supabaseSaveTimer) clearTimeout(supabaseSaveTimer);
+    autoSyncRetry.clear();
         masterViewingEntry = null;
         sheet = null;
         syncPending = false;
