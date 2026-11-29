@@ -279,17 +279,9 @@ label,.hint,.muted,.stat-label,
     color:#ffffff!important
   }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+/* La selección se comunica únicamente mediante el cambio de color. */
+.builder-panel .builder-checkbox::after,
+.builder-panel .builder-class-card::after{
+  content:none!important;
+  display:none!important;
+}
