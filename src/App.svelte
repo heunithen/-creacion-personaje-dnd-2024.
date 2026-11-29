@@ -7378,7 +7378,7 @@ import './styles/character-portrait-picker.css';
                 <div class="builder-class-topline"><span>MANUAL DEL JUGADOR</span><span>CLASE DE AVENTURERO</span></div>
                 <div class="builder-class-title-row">
                   <button type="button" class="builder-class-arrow" aria-label="Clase anterior" on:click={()=>builderMoveClass(-1)}>‹</button>
-                  <h4 class="builder-class-title">{builderDisplayedClass}</h4>
+                  <h4 class="builder-class-title" aria-live="polite" aria-atomic="true">{builderDisplayedClass}</h4>
                   <button type="button" class="builder-class-arrow" aria-label="Clase siguiente" on:click={()=>builderMoveClass(1)}>›</button>
                 </div>
                 <div class="builder-class-select-row">
@@ -7429,10 +7429,10 @@ import './styles/character-portrait-picker.css';
               
               {#if !builderBackgroundSetup}
               <section class="builder-background-flyer" class:chosen={builderBackgroundChosen && builderData.background===BUILDER_BACKGROUNDS[builderBackgroundSlideIndex]} aria-label={'Información del trasfondo '+BUILDER_BACKGROUNDS[builderBackgroundSlideIndex]}>
-                <div class="builder-background-topline"><span>MANUAL DEL JUGADOR</span><span class="builder-background-counter">{builderBackgroundSlideIndex+1} / {BUILDER_BACKGROUNDS.length}</span></div>
+                <div class="builder-background-topline"><span>MANUAL DEL JUGADOR</span><span class="builder-background-counter" aria-live="polite" aria-atomic="true">{builderBackgroundSlideIndex+1} / {BUILDER_BACKGROUNDS.length}</span></div>
                 <div class="builder-background-title-row">
                   <button type="button" class="builder-class-arrow" aria-label="Trasfondo anterior" on:click|stopPropagation={()=>builderMoveBackground(-1)}>‹</button>
-                  <h4 class="builder-background-title">{BUILDER_BACKGROUNDS[builderBackgroundSlideIndex]}</h4>
+                  <h4 class="builder-background-title" aria-live="polite" aria-atomic="true">{BUILDER_BACKGROUNDS[builderBackgroundSlideIndex]}</h4>
                   <button type="button" class="builder-class-arrow" aria-label="Trasfondo siguiente" on:click|stopPropagation={()=>builderMoveBackground(1)}>›</button>
                 </div>
                 <div class="builder-background-ability-chips">{#each BUILDER_BACKGROUND_DATA[BUILDER_BACKGROUNDS[builderBackgroundSlideIndex]].abilities as ability}<span>{ability}</span>{/each}</div>
@@ -7491,7 +7491,7 @@ import './styles/character-portrait-picker.css';
                 <div class="builder-species-topline"><span>MANUAL DEL JUGADOR</span><span>ESPECIE DE AVENTURERO</span></div>
                 <div class="builder-species-title-row">
                   <button type="button" class="builder-class-arrow" aria-label="Especie anterior" on:click={()=>builderMoveSpecies(-1)}>‹</button>
-                  <h4>{BUILDER_SPECIES[builderSpeciesSlideIndex]}</h4>
+                  <h4 aria-live="polite" aria-atomic="true">{BUILDER_SPECIES[builderSpeciesSlideIndex]}</h4>
                   <button type="button" class="builder-class-arrow" aria-label="Especie siguiente" on:click={()=>builderMoveSpecies(1)}>›</button>
                 </div>
                 <div class="builder-species-content">
@@ -7532,7 +7532,7 @@ import './styles/character-portrait-picker.css';
                     />
                   </div>
                 </div>
-                <span class="builder-background-counter">{builderSpeciesSlideIndex+1} de {BUILDER_SPECIES.length}</span>
+                <span class="builder-background-counter" aria-live="polite" aria-atomic="true">{builderSpeciesSlideIndex+1} de {BUILDER_SPECIES.length}</span>
                 <button type="button" class="builder-flyer-select builder-species-select-action" class:chosen={builderSpeciesChosen && builderData.species===BUILDER_SPECIES[builderSpeciesSlideIndex]} aria-pressed={builderSpeciesChosen && builderData.species===BUILDER_SPECIES[builderSpeciesSlideIndex]} on:click={()=>builderChooseSpecies(BUILDER_SPECIES[builderSpeciesSlideIndex])}>{builderSpeciesChosen && builderData.species===BUILDER_SPECIES[builderSpeciesSlideIndex] ? 'Especie seleccionada' : 'Elegir esta especie'}</button>
               </section>
               {/if}
