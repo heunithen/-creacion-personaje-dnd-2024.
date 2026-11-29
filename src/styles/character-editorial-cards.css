@@ -92,3 +92,34 @@
     line-height:1.4;
   }
 }
+
+ 
+/* Acciones explícitas de selección para clase, trasfondo y especie. */
+.builder-flyer-select{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  align-self:flex-start;
+  min-height:44px;
+  margin-top:.8rem;
+  padding:.65rem .95rem;
+  border:1px solid currentColor;
+  border-radius:7px;
+  background:rgba(9,20,24,.72);
+  color:#fff;
+  font:750 .72rem/1.3 system-ui,sans-serif;
+  letter-spacing:.035em;
+  text-align:center;
+  cursor:pointer;
+  touch-action:manipulation;
+  transition:background-color .16s,border-color .16s,box-shadow .16s;
+}
+.builder-class-select-action{border-color:#c36a68;color:#f2b0aa}
+.builder-species-select-action{border-color:#397da9;color:#a9d5ef}
+.builder-flyer-select:hover{background:rgba(35,52,60,.95);box-shadow:0 0 0 2px rgba(255,255,255,.08)}
+.builder-flyer-select:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.builder-class-select-action.chosen{border-color:#f2b0aa;background:#7a3034;color:#fff}
+.builder-species-select-action.chosen{border-color:#a9d5ef;background:#245878;color:#fff}
+@media(max-width:620px){
+  .builder-flyer-select{width:100%;align-self:stretch;margin-top:.65rem}
+}
