@@ -3089,8 +3089,11 @@ import { fetchWithTimeout } from './fetchWithTimeout';
     importOpen = false;
     const hasDraft = (() => { try { return Boolean(localStorage.getItem(builderDraftKey())); } catch { return false; } })();
     if (hasDraft && window.confirm('Hay un borrador de creación guardado en este dispositivo. ¿Quieres continuar donde lo dejaste?')) {
-      if (!restoreBuilderDraft()) resetBuilder();
-      else notice = 'Borrador recuperado. Puedes continuar la creación desde el último paso guardado.';
+      if (!restoreBuilderDraft()) {
+        clearBuilderDraft();
+        resetBuilder();
+        notice = 'El borrador no era válido y se inició una creación nueva.';
+      } else notice = 'Borrador recuperado. Puedes continuar la creación desde el último paso guardado.';
     } else {
       if (hasDraft) clearBuilderDraft();
       resetBuilder();
@@ -4091,7 +4094,17 @@ import ITEMS from './items.json';
       supabasePlayerId = crypto.randomUUID ? crypto.randomUUID() : 'web-' + Date.now() + '-' + Math.random().toString(36).slice(2);
       supabasePlayerName = '';
       playerName = '';
-      resetBuilder();
+      const hasDraft = (() => { try { return Boolean(localStorage.getItem(builderDraftKey())); } catch { return false; } })();
+      if (hasDraft && window.confirm('Hay un borrador de creación guardado en este dispositivo. ¿Quieres continuar donde lo dejaste?')) {
+        if (!restoreBuilderDraft()) {
+          clearBuilderDraft();
+          resetBuilder();
+          notice = 'El borrador no era válido y se inició una creación nueva.';
+        } else notice = 'Borrador recuperado. Puedes continuar la creación desde el último paso guardado.';
+      } else {
+        if (hasDraft) clearBuilderDraft();
+        resetBuilder();
+      }
       playerCreating = true;
       sheet = null;
       syncStatus = 'Creación desde navegador · Completa el asistente para guardar tu personaje.';
