@@ -1,3 +1,5 @@
+import { fetchWithTimeout } from './fetchWithTimeout';
+
 export type GithubConfig = { token: string; owner: string; repo: string; branch: string };
 export type GithubCharacterRecord = { playerId: string; playerName: string; name: string; path: string; folder?: string; updatedAt: string };
 export type GithubCharacterIndex = { folders: string[]; characters: GithubCharacterRecord[] };
@@ -19,7 +21,7 @@ export class GithubCharacterStorage {
   constructor(private config: GithubConfig) {}
 
   private async request(path: string, init: RequestInit = {}) {
-    const response = await fetch(`${API}/repos/${encodeURIComponent(this.config.owner)}/${encodeURIComponent(this.config.repo)}${path}`, {
+    const response = await fetchWithTimeout(`${API}/repos/${encodeURIComponent(this.config.owner)}/${encodeURIComponent(this.config.repo)}${path}`, {
       ...init,
       headers: {
         Accept: 'application/vnd.github+json',
@@ -38,7 +40,7 @@ export class GithubCharacterStorage {
   }
 
   private async getFile(path: string): Promise<any | null> {
-    const response = await fetch(`${API}/repos/${encodeURIComponent(this.config.owner)}/${encodeURIComponent(this.config.repo)}/contents/${encodePath(path)}?ref=${encodeURIComponent(this.config.branch)}`, {
+    const response = await fetchWithTimeout(`${API}/repos/${encodeURIComponent(this.config.owner)}/${encodeURIComponent(this.config.repo)}/contents/${encodePath(path)}?ref=${encodeURIComponent(this.config.branch)}`, {
       headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${this.config.token}`, 'X-GitHub-Api-Version': '2022-11-28' }
     });
     if (response.status === 404) return null;
