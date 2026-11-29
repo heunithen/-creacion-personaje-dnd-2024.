@@ -2781,8 +2781,14 @@ import { onMount } from 'svelte';
     }).join('\n\n');
   }
   function equipmentLines(value:string): string {
-    return String(value||'').replace(/\b\d+\s*po\b/gi,'').replace(/\.$/,'').split(',').map(item=>item.trim()).filter(Boolean)
-      .filter(item=>!(/^\d+\s*po$/i.test(item))).map(item=>'• '+item).join('\n') || '—';
+    return String(value||'')
+      .replace(/\b\d+\s*po\b/gi,'')
+      .replace(/\s+y\s*\.?\s*$/i,'')
+      .replace(/\s*\.\s*/g,', ')
+      .split(',')
+      .map(item=>item.trim().replace(/^y\s+/i,'').replace(/\s+y$/i,'').replace(/\s*\.$/,''))
+      .filter(item=>item && !/^\d+\s*po$/i.test(item))
+      .map(item=>'• '+item).join('\n') || '—';
   }
   function refreshDerivedCharacterSheet(target:RawSheet) {
     const proficiency=Math.max(2,getCharacterNumber(target,'COMBATE','Bonificador por competencia',2));
@@ -2811,11 +2817,23 @@ import { onMount } from 'svelte';
     const skillText=normalizeLevelText(skillRaw);
     const expertiseMatch=String(skillRaw).match(/pericia\s*:\s*([^\n;]+)/i);
     const expertise=normalizeLevelText(expertiseMatch?.[1]||'');
+    const classFeatureText=normalizeLevelText(getCharacterStat(target,'RASGOS Y DOTES','Rasgos de clase'));
+    const featureSkillBonuses:Record<string,number>={};
+    if(classFeatureText.includes('orden primigenia') && classFeatureText.includes('naturalista')) {
+      const bonus=Math.max(1,Math.floor((scores.Sabiduría-10)/2));
+      featureSkillBonuses['Conocimiento arcano']=bonus;
+      featureSkillBonuses['Naturaleza']=bonus;
+    }
+    if(classFeatureText.includes('orden divina') && classFeatureText.includes('taumaturgo')) {
+      const bonus=Math.max(1,Math.floor((scores.Sabiduría-10)/2));
+      featureSkillBonuses['Conocimiento arcano']=bonus;
+      featureSkillBonuses['Religión']=bonus;
+    }
     for(const [skill,ability] of Object.entries(SKILL_ABILITY_MAP)) {
       const normalized=normalizeLevelText(skill);
       const proficient=skillText.includes(normalized);
       const expert=proficient && expertise.includes(normalized);
-      const modifier=Math.floor((scores[ability]-10)/2)+(proficient?proficiency:0)+(expert?proficiency:0);
+      const modifier=Math.floor((scores[ability]-10)/2)+(proficient?proficiency:0)+(expert?proficiency:0)+(featureSkillBonuses[skill]||0);
       setCharacterStat(target,'HABILIDADES',skill,signedBonus(modifier)+(expert?' · Pericia':proficient?' · Competente':''));
     }
     const savesText=normalizeLevelText(getCharacterStat(target,'COMBATE','Salvaciones'));
@@ -2916,7 +2934,7 @@ import { onMount } from 'svelte';
       general('SALVACIONES',BUILDER_ABILITY_NAMES),
       general('HABILIDADES',BUILDER_SKILL_OPTIONS),
       general('COMPETENCIAS',['Skills','Herramientas','Armaduras','Armas','Languages']),
-      general('RASGOS Y DOTES',['Rasgos de clase','Rasgos de especie','Dote de origen','Otros rasgos','Formas salvajes conocidas','Opciones de metamagia','Invocaciones sobrenaturales','Detalles de invocaciones','Maniobras de maestro del combate','Estilos de combate']),
+      general('RASGOS Y DOTES',['Rasgos de clase','Rasgos de especie','Dote de origen','Otros rasgos','Formas salvajes conocidas','Opciones de metamagia','Invocaciones sobrenaturales','Detalles de invocaciones','Maniobras de maestro del combate','Estilos de combate','Opciones de dote']),
       general('CONJUROS',['Aptitud mágica','CD de salvación','Ataque de conjuro','Trucos','Conjuros de nivel 1','Espacios de conjuro','Trucos máximos','Conjuros preparados máximos','Espacios por nivel','Trucos de clase','Conjuros preparados de clase','Libro de conjuros','Conjuros de especie','Aptitud mágica de especie','CD de especie','Ataque de conjuro de especie','Conjuros de trasfondo','Aptitud mágica de trasfondo','CD de trasfondo','Ataque de conjuro de trasfondo','Conjuros de dote','Aptitud mágica de dote','CD de dote','Ataque de conjuro de dote','Trucos de subclase','Conjuros preparados de subclase','Aptitud mágica de subclase','CD de subclase','Ataque de conjuro de subclase','Trucos de estilo de combate','Aptitud mágica de estilo de combate','CD de estilo de combate','Ataque de conjuro de estilo de combate','Lista de conjuros de estilo de combate','Arcanum místico','Conjuros de escuela','Opción de Furia elemental','Opción de Golpes benditos','Maestría sobre conjuros nivel 1','Maestría sobre conjuros nivel 2','Conjuros característicos']),
       general('EQUIPO',['Equipo inicial','Monedas']),
       general('HISTORIA',['Apariencia','Rasgos de personalidad','Ideal','Vínculo','Defecto','Historia','Notas']),
@@ -2945,7 +2963,15 @@ import { onMount } from 'svelte';
     const featTools = allFeatChoices.filter(choice => !BUILDER_SKILL_OPTIONS.includes(choice));
     const classArmorProficiency=b.className==='Clérigo' && b.classSpecialChoice==='Protector'?'Armaduras ligeras, medias y pesadas; escudos':b.className==='Druida' && b.classSpecialChoice==='Guardián'?'Armaduras ligeras y medias; escudos':BUILDER_ARMOR[b.className] || 'Según clase'; const classWeaponProficiency=b.className==='Clérigo' && b.classSpecialChoice==='Protector'?'Armas sencillas y marciales':b.className==='Druida' && b.classSpecialChoice==='Guardián'?'Armas sencillas y marciales':BUILDER_WEAPON_PROFICIENCIES[b.className] || 'Consultar clase';
     put(5,0,[...BUILDER_BACKGROUND_DATA[b.background].skills, ...b.classSkillChoices.filter(Boolean), b.speciesSkill, ...featSkills, b.skills, b.classExpertise.length ? 'Pericia: ' + b.classExpertise.join(', ') : ''].filter(Boolean).join('; ')); put(5,1,[BUILDER_BACKGROUND_DATA[b.background].tool.replace(/ a elección|Un tipo de /g,''), b.backgroundToolChoice, classData.tool, ...b.classToolsChoices, ...featTools, b.tools].filter(x=>x && x !== 'Ninguna competencia con herramientas de clase.').join('; ') || '—'); put(5,2,classArmorProficiency); put(5,3,classWeaponProficiency); put(5,4,['Común',...b.languages,b.className === 'Pícaro' ? 'Jerga de ladrones' : '',b.className === 'Pícaro' ? b.rogueLanguage : '', b.className === 'Druida' ? 'Druídico' : ''].filter(Boolean).join('; '));
-    put(6,0,features); put(6,9,b.className==='Guerrero'?b.classSpecialChoice:''); put(6,1,[BUILDER_SPECIES_TRAITS[b.species] || '',builderSpeciesChoiceDescription(b.species,b.speciesChoice,b.speciesMagicAbility)].filter(Boolean).join('\n\n')); put(6,2,[b.feat, b.backgroundFeatChoices.length ? 'Opciones de dote: ' + b.backgroundFeatChoices.join(', ') : '', builderMagicInitiateClass(b.feat) ? 'Iniciado en la magia (' + builderMagicInitiateClass(b.feat) + '): trucos ' + b.backgroundMagicCantrips.join(', ') + '; conjuro ' + b.backgroundMagicSpell + '; aptitud ' + b.backgroundMagicAbility : '', b.species === 'Humano' ? 'Dote adicional: ' + b.speciesExtraFeat : '', b.speciesFeatChoices.length ? 'Opciones de dote adicional: ' + b.speciesFeatChoices.join(', ') : '', builderMagicInitiateClass(b.speciesExtraFeat) && b.species === 'Humano' ? 'Iniciado en la magia adicional: trucos ' + b.speciesMagicCantrips.join(', ') + '; conjuro ' + b.speciesMagicSpell + '; aptitud ' + b.speciesFeatMagicAbility : ''].filter(Boolean).join('; ')); put(6,3,b.traits || '—');
+    put(6,0,features); put(6,9,b.className==='Guerrero'?b.classSpecialChoice:''); put(6,1,[BUILDER_SPECIES_TRAITS[b.species] || '',builderSpeciesChoiceDescription(b.species,b.speciesChoice,b.speciesMagicAbility)].filter(Boolean).join('\n\n'));
+    put(6,2,[b.feat,b.species==='Humano'?b.speciesExtraFeat:''].filter(Boolean).join('; ')||'—');
+    const featOptionDetails=[
+      b.backgroundFeatChoices.length ? b.feat+': '+b.backgroundFeatChoices.join(', ') : '',
+      builderMagicInitiateClass(b.feat) ? b.feat+': aptitud '+b.backgroundMagicAbility+'; trucos '+b.backgroundMagicCantrips.join(', ')+'; conjuro '+b.backgroundMagicSpell : '',
+      b.species==='Humano' && b.speciesFeatChoices.length ? b.speciesExtraFeat+': '+b.speciesFeatChoices.join(', ') : '',
+      b.species==='Humano' && builderMagicInitiateClass(b.speciesExtraFeat) ? b.speciesExtraFeat+': aptitud '+b.speciesFeatMagicAbility+'; trucos '+b.speciesMagicCantrips.join(', ')+'; conjuro '+b.speciesMagicSpell : ''
+    ].filter(Boolean);
+    put(6,10,featOptionDetails.join('; ')||'—'); put(6,3,b.traits || '—');
     const magicAbility = BUILDER_MAGIC_ABILITY[b.className]; const magicMod = magicAbility ? builderModifier(Number(finalAbilities[magicAbility])) : 0; const classLevelOne = (LEVEL_PROGRESSION as any).classes?.[b.className]?.rows?.[0]; const classResources = classLevelOne?.resources || {}; const classSlots = Object.entries(classResources).filter(([key,value]:any)=>/^Espacios nivel|^Espacios de conjuro$|^Nivel de los espacios$/.test(key) && value && value!=='—').map(([key,value]:any)=>key+': '+value).join(' · '); put(7,0,magicAbility || 'No tiene lanzamiento de conjuros a nivel 1'); put(7,1,magicAbility ? String(8 + magicMod + 2) : '—'); put(7,2,magicAbility ? (magicMod >= 0 ? '+' : '') + (magicMod + 2) : '—'); put(7,3,[...b.selectedCantrips, ...speciesCantrips, ...b.backgroundMagicCantrips, ...(b.species === 'Humano' ? b.speciesMagicCantrips : []), ...b.warlockTomeCantrips].join(', ') || (classData.cantrips ? 'Faltan por elegir ' + classData.cantrips + ' trucos' : 'No obtiene trucos de clase a nivel 1')); put(7,4,(b.className === 'Mago' ? 'Libro: ' + b.wizardSpellbook.join(', ') + '. Preparados: ' : '') + ([...b.selectedSpells, b.backgroundMagicSpell, ...(b.species === 'Humano' ? [b.speciesMagicSpell] : []), ...(b.className === 'Explorador' ? ['Marca del cazador (siempre preparado)'] : []), ...(b.className === 'Druida' ? ['Hablar con los animales (siempre preparado por Druídico)'] : []), ...(b.species === 'Gnomo' && b.speciesChoice === 'Gnomo de los bosques' ? ['Hablar con los animales (siempre preparado)'] : []), ...(b.className === 'Brujo' && b.classSpecialChoice === 'Pacto del grimorio' ? b.warlockTomeRituals : []), ...(b.className === 'Brujo' && b.classSpecialChoice === 'Pacto de la cadena' ? ['Encontrar familiar (Pacto de la cadena)'] : [])].filter(Boolean).join(', ') || (classData.spells ? 'Faltan por elegir ' + classData.spells + ' conjuros' : 'No tiene conjuros de clase a nivel 1'))); put(7,5,classSlots || '—'); put(7,6,classResources['Trucos'] || '—'); put(7,7,classResources['Conjuros preparados'] || '—'); put(7,8,classSlots || '—');
     put(7,9,b.selectedCantrips.join(', ')); put(7,10,b.selectedSpells.join(', ')); put(7,11,b.className==='Mago'?b.wizardSpellbook.join(', '):''); put(7,12,b.species==='Gnomo'&&b.speciesChoice==='Gnomo de los bosques'?'Hablar con los animales':''); put(7,13,b.species==='Aasimar'?'Carisma':(['Elfo','Gnomo','Tiefling'].includes(b.species)?b.speciesMagicAbility:''));
     put(7,16,[...b.backgroundMagicCantrips,b.backgroundMagicSpell].filter(Boolean).join(', ')); put(7,17,builderMagicInitiateClass(b.feat)?b.backgroundMagicAbility:'');
@@ -6029,13 +6055,28 @@ import ITEMS from './items.json';
         speciesFeatures.push({name:'Rasgos de '+species,description:block,source:'Especie'});
       }
     });
-    const featNames = [
-      ...splitChoiceList(getCharacterStat(target,'RASGOS Y DOTES','Dote de origen')),
-      ...splitChoiceList(getCharacterStat(target,'RASGOS Y DOTES','Dotes adicionales')),
-      ...splitChoiceList(getCharacterStat(target,'DOTE Y OPCIONES','Dote de origen')),
-      ...splitChoiceList(getCharacterStat(target,'DETALLES DEL TRASFONDO','Dote de origen'))
-    ].filter(name => name && !/^[-—]+$/.test(name));
-    const feats = [...new Map(featNames.map(name=>[normalizeLevelText(name),{name,description:'Dote obtenida por el personaje. Sus elecciones y beneficios registrados se muestran en las competencias, conjuros y otros rasgos de la ficha.',source:'Dote'}])).values()];
+    const rawFeatFields = [
+      getCharacterStat(target,'RASGOS Y DOTES','Dote de origen'),
+      getCharacterStat(target,'RASGOS Y DOTES','Dotes adicionales'),
+      getCharacterStat(target,'DOTE Y OPCIONES','Dote de origen'),
+      getCharacterStat(target,'DETALLES DEL TRASFONDO','Dote de origen')
+    ].filter(Boolean);
+    const featNames:string[]=[];
+    for(const raw of rawFeatFields) {
+      const text=String(raw);
+      const primary=text.split(/;\s*opciones de dote(?: adicional)?:/i)[0];
+      featNames.push(...splitChoiceList(primary).map(name=>name.replace(/^dote (?:adicional|de origen):\s*/i,'').trim()));
+      const additional=[...text.matchAll(/(?:^|;)\s*dote adicional:\s*([^;]+)/gi)].map(match=>match[1].trim());
+      featNames.push(...additional);
+    }
+    const featOptions=String(getCharacterStat(target,'RASGOS Y DOTES','Opciones de dote')||'');
+    const legacyOptions=rawFeatFields.join('; ').match(/opciones de dote(?: adicional)?:\s*([^;]+)/i)?.[1]||'';
+    const optionText=featOptions && featOptions!=='—'?featOptions:legacyOptions;
+    const feats = [...new Map(featNames.filter(name=>name && !/^[-—]+$/.test(name)).map(name=>{
+      const option=splitChoiceList(optionText).find(value=>normalizeLevelText(value).startsWith(normalizeLevelText(name)+':'));
+      const details=option?option.slice(option.indexOf(':')+1).trim():'';
+      return [normalizeLevelText(name),{name,description:['Dote obtenida por el personaje.',details?'Elecciones registradas: '+details:''].filter(Boolean).join(' '),source:'Dote'}];
+    })).values()];
     const unique = (items:any[]) => items.filter((item,index,list)=>list.findIndex(other=>normalizeLevelText(other.name)===normalizeLevelText(item.name))===index);
     return { traits:unique([...classFeatures,...speciesFeatures]), feats };
   }
