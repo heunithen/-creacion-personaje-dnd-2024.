@@ -6146,12 +6146,14 @@ import ITEMS from './items.json';
       'duelo':'Mientras empuñas un arma cuerpo a cuerpo en una mano y no tienes otra arma, obtienes +2 al daño con ella.',
       'intercepcion':'Cuando una criatura cercana que puedas ver impacta a otra, puedes usar tu reacción para reducir el daño en 1d10 + tu bonificador por competencia. Debes llevar escudo o empuñar un arma sencilla o marcial.',
       'lucha a ciegas':'Obtienes visión ciega hasta 3 m.',
-      'proteccion':'Cuando una criatura que puedas ver ataca a un objetivo cercano que no seas tú, puedes usar tu reacción y el escudo para imponer desventaja a esa tirada de ataque.'
+      'proteccion':'Cuando una criatura que puedas ver ataca a un objetivo cercano que no seas tú, puedes usar tu reacción y el escudo para imponer desventaja a esa tirada de ataque.',
+      'tiro con arco':'Obtienes un bonificador de +2 a las tiradas de ataque que hagas con armas a distancia.'
     };
     const featDescription = (name:string) => {
       const key=normalizeLevelText(name);
+      if(key.startsWith('iniciado en la magia')) return FEAT_DESCRIPTIONS['iniciado en la magia'];
       const entry=Object.entries(FEAT_DESCRIPTIONS).find(([feat])=>normalizeLevelText(feat)===key);
-      return entry?.[1] || 'Descripción pendiente de incorporar para esta dote: '+name+'.';
+      return entry?.[1] || 'Esta dote no tiene una descripción incorporada todavía: '+name+'.';
     };
     const feats = [...new Map(featNames.filter(name=>name && !/^[-—]+$/.test(name)).map(name=>{
       const option=optionText.split(';').map(value=>value.trim()).find(value=>normalizeLevelText(value).startsWith(normalizeLevelText(name)+':'));
