@@ -313,11 +313,15 @@ try {
     'La validación rechaza habilidades repetidas entre trasfondo, especie, clase y dotes.');
 
   report('builder-tool-proficiency-duplicates',
+    app.includes('function builderFeatChoiceBlocked(feat:string, source:\'background\'|\'species\')') &&
+    app.includes('const classTool=(BUILDER_CLASS_DATA[builderData.className]?.tool||\'\').replace(/\\.$/,\'\')') &&
     app.includes('const featTools=[...builderData.backgroundFeatChoices,...builderData.speciesFeatChoices].filter(choice=>BUILDER_FEAT_TOOL_OPTIONS.includes(choice))') &&
-    app.includes('const allToolChoices=[builderData.backgroundToolChoice,...featTools,...builderData.classToolsChoices].filter(Boolean)') &&
-    app.includes('isValidUniqueSelection(builderData.classToolsChoices,validTools,expectedTools,[builderData.backgroundToolChoice,...featTools])') &&
-    app.includes('new Set(allToolChoices).size!==allToolChoices.length'),
-    'La validación rechaza herramientas repetidas entre trasfondo, dotes y clase.');
+    app.includes('const selectedToolChoices=[...featTools,...builderData.classToolsChoices].filter(Boolean)') &&
+    app.includes('isValidUniqueSelection(builderData.classToolsChoices,validTools,expectedTools,[classTool,backgroundTool,...featTools])') &&
+    app.includes('new Set(selectedToolChoices).size!==selectedToolChoices.length') &&
+    app.includes('function builderUniqueToolProficiencies()') &&
+    app.includes('put(5,1,[...builderUniqueToolProficiencies(), b.tools]'),
+    'La validación impide repetir herramientas elegidas y la ficha consolida las competencias fijas duplicadas.');
 
   report('builder-ability-increase-cap',
     app.includes('function builderRawAdjustedAbilities()') &&
