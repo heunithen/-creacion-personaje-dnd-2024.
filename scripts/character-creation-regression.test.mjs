@@ -108,11 +108,13 @@ test('matriz exhaustiva de 1.920 combinaciones clase × trasfondo × especie', (
     for (const [backgroundName, background] of backgroundsList) {
       const bgToolOptions = backgroundTools[backgroundName] || [];
       const backgroundTool = bgToolOptions[0] || (/a elección|a elegir/i.test(background.tool) ? '' : background.tool);
+      const classTool = (classData[className].tool||'').replace(/\\.$/,'');
+      const blockedTools = [backgroundTool,classTool].filter(Boolean);
       const backgroundFeat = background.feat;
       const backgroundFeatOptions = optionsForFeat(backgroundFeat);
       const backgroundFeatCandidates = backgroundFeat === 'Habilidoso' ? [...featTools,...skillOptions] : backgroundFeatOptions;
       const backgroundFeatChoices = ['Habilidoso','Fabricante','Músico'].includes(backgroundFeat)
-        ? selectDistinctChoices(backgroundFeatCandidates.filter(choice => !background.skills.includes(choice)), [backgroundTool], 3)
+        ? selectDistinctChoices(backgroundFeatCandidates.filter(choice => !background.skills.includes(choice)), blockedTools, 3)
         : [];
       assert.ok(backgroundFeatChoices, 'Dote del trasfondo no permite tres elecciones: ' + backgroundName);
 
@@ -132,7 +134,7 @@ test('matriz exhaustiva de 1.920 combinaciones clase × trasfondo × especie', (
           if (['Habilidoso','Fabricante','Músico'].includes(speciesExtraFeat)) {
             speciesFeatChoices = selectDistinctChoices(optionsForFeat(speciesExtraFeat).filter(choice =>
               !background.skills.includes(choice) && choice !== speciesSkill && !backgroundFeatChoices.includes(choice)
-            ), [backgroundTool], 3);
+            ), blockedTools, 3);
             assert.ok(speciesFeatChoices, 'Dote humana sin elecciones distintas para ' + backgroundName);
           }
         }
@@ -146,9 +148,9 @@ test('matriz exhaustiva de 1.920 combinaciones clase × trasfondo × especie', (
         const featToolChoices = [...backgroundFeatChoices,...speciesFeatChoices].filter(choice=>featTools.includes(choice));
         const expectedTools = className === 'Bardo' ? 3 : className === 'Monje' ? 1 : 0;
         const classToolOptions = className === 'Bardo' ? musicalInstruments : className === 'Monje' ? [...artisanTools,...musicalInstruments] : [];
-        const classToolChoices = selectDistinctChoices(classToolOptions,[backgroundTool,...featToolChoices],expectedTools);
+        const classToolChoices = selectDistinctChoices(classToolOptions,[...blockedTools,...featToolChoices],expectedTools);
         assert.ok(classToolChoices, 'No hay herramientas de clase disponibles: ' + className + ' / ' + backgroundName + ' / ' + speciesName);
-        assert.ok(isValidUniqueSelection(classToolChoices,classToolOptions,expectedTools,[backgroundTool,...featToolChoices]));
+        assert.ok(isValidUniqueSelection(classToolChoices,classToolOptions,expectedTools,[...blockedTools,...featToolChoices]));
 
         const weaponCount = classData[className].weaponCount;
         const allowedWeapons = getAllowedWeaponMasteries(className,allWeapons);
@@ -165,11 +167,11 @@ test('matriz exhaustiva de 1.920 combinaciones clase × trasfondo × especie', (
 test('las herramientas de artesano incluyen las 17 categorías y las dotes no ofrecen competencias duplicadas', () => {
   assert.equal(artisanTools.length,17);
   for (const tool of ['Suministros de alquimista','Suministros de cervecero','Suministros de calígrafo','Suministros de pintor','Útiles de cocinero']) assert.ok(artisanTools.includes(tool),tool+' debe estar disponible como herramienta de artesano');
-  assert.match(app,/function builderFeatChoiceBlocked\\(feat:string, source:'background'\\|'species'\\)/);
-  assert.match(app,/function builderValidFeatChoices\\(feat:string, choices:string\\[\\], source:'background'\\|'species'\\)/);
-  assert.match(app,/function builderBackgroundEquipmentA\\(\\)/);
-  assert.match(app,/builderBackgroundEquipmentA\\(\\)/);
-  assert.match(app,/const backgroundTool=builderBackgroundToolDisplay\\(\\)/);
+  assert.ok(app.includes('function builderFeatChoiceBlocked('));
+  assert.ok(app.includes('function builderValidFeatChoices('));
+  assert.ok(app.includes('function builderBackgroundEquipmentA()'));
+  assert.ok(app.includes('builderBackgroundEquipmentA()'));
+  assert.ok(app.includes('const backgroundTool=builderBackgroundToolDisplay()'));
 });
 
 test('la ficha del jugador incorpora Tiendita y retrato al inicio y al final', () => {

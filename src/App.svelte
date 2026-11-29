@@ -2290,9 +2290,10 @@ import { onMount } from 'svelte';
   function builderFeatChoiceBlocked(feat:string, source:'background'|'species') {
     const background=BUILDER_BACKGROUND_DATA[builderData.background];
     const backgroundTool=builderBackgroundToolDisplay();
+    const classTool=(BUILDER_CLASS_DATA[builderData.className]?.tool||'').replace(/\\.$/,'');
     return source==='background'
-      ? [...background.skills,backgroundTool,...builderData.classSkillChoices,...builderData.classToolsChoices].filter(Boolean)
-      : [...background.skills,builderData.speciesSkill,backgroundTool,...builderData.backgroundFeatChoices,...builderData.classSkillChoices,...builderData.classToolsChoices].filter(Boolean);
+      ? [...background.skills,backgroundTool,classTool,...builderData.classSkillChoices,...builderData.classToolsChoices].filter(Boolean)
+      : [...background.skills,builderData.speciesSkill,backgroundTool,classTool,...builderData.backgroundFeatChoices,...builderData.classSkillChoices,...builderData.classToolsChoices].filter(Boolean);
   }
   function builderAvailableFeatChoices(feat:string, source:'background'|'species') {
     const current=source==='background'?builderData.backgroundFeatChoices:builderData.speciesFeatChoices;
@@ -2608,8 +2609,9 @@ import { onMount } from 'svelte';
       const validTools=builderData.className==='Bardo'?BUILDER_MUSICAL_INSTRUMENTS:builderData.className==='Monje'?[...BUILDER_ARTISAN_TOOLS,...BUILDER_MUSICAL_INSTRUMENTS]:[];
       const featTools=[...builderData.backgroundFeatChoices,...builderData.speciesFeatChoices].filter(choice=>BUILDER_FEAT_TOOL_OPTIONS.includes(choice));
       const backgroundTool=builderBackgroundToolDisplay();
-      const allToolChoices=[backgroundTool,...featTools,...builderData.classToolsChoices].filter(Boolean);
-      add(!isValidUniqueSelection(builderData.classToolsChoices,validTools,expectedTools,[backgroundTool,...featTools])||new Set(allToolChoices).size!==allToolChoices.length,'Competencias con herramientas de clase: revisa la cantidad y evita repetir herramientas del trasfondo o de las dotes.');
+      const classTool=(cls.tool||'').replace(/\\.$/,'');
+      const allToolChoices=[classTool,backgroundTool,...featTools,...builderData.classToolsChoices].filter(Boolean);
+      add(!isValidUniqueSelection(builderData.classToolsChoices,validTools,expectedTools,[classTool,backgroundTool,...featTools])||new Set(allToolChoices).size!==allToolChoices.length,'Competencias con herramientas de clase: revisa la cantidad y evita repetir herramientas de clase, del trasfondo o de las dotes.');
       add(cls.specialOptions.length>0&&!cls.specialOptions.includes(builderData.classSpecialChoice),(cls.specialLabel||'Elección especial de clase')+'.');
       const eligibleExpertise=[...background.skills,...selected,builderData.speciesSkill,...featSkills].filter(Boolean);
       add(builderData.className==='Pícaro'&&(builderData.classExpertise.length!==2||new Set(builderData.classExpertise).size!==2||!builderData.classExpertise.every(skill=>eligibleExpertise.includes(skill))),'Pericias de Pícaro: elige dos habilidades en las que ya tengas competencia.');
