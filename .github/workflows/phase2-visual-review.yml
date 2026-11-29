@@ -14,6 +14,11 @@ jobs:
         with:
           node-version: 20
       - run: npm install
+      - run: npm run check
+      - run: npm run audit:css
+      - run: npm run test:builder
+      - run: npm run test:encounters
+      - run: npm run audit:manual
       - run: npx playwright install --with-deps chromium
       - run: npm run build
       - name: Capture desktop and mobile creator screens
@@ -57,14 +62,26 @@ jobs:
             await next.click();
             await page.locator('.builder-species-title-row h4').waitFor();
             await page.screenshot({ path: `${out}/${suffix}-04-especie.png`, fullPage: true });
-            const metrics = await page.evaluate(() => ({
-              viewportWidth: window.innerWidth,
-              documentWidth: document.documentElement.scrollWidth,
-              bodyWidth: document.body.scrollWidth,
-              horizontalOverflow: document.documentElement.scrollWidth > window.innerWidth
-            }));
+            const nextButton = page.locator('.builder-actions button.primary');
+            await nextButton.scrollIntoViewIfNeeded();
+            const controlBox = await nextButton.boundingBox();
+            const metrics = await page.evaluate(() => {
+              const button = document.querySelector('.builder-actions button.primary');
+              const rect = button?.getBoundingClientRect();
+              return {
+                viewportWidth: window.innerWidth,
+                documentWidth: document.documentElement.scrollWidth,
+                bodyWidth: document.body.scrollWidth,
+                documentHeight: document.documentElement.scrollHeight,
+                bodyHeight: document.body.scrollHeight,
+                horizontalOverflow: document.documentElement.scrollWidth > window.innerWidth,
+                nextButtonVisible: !!rect && rect.top >= 0 && rect.bottom <= window.innerHeight
+              };
+            });
             fs.writeFileSync(`${out}/${suffix}-metrics.json`, JSON.stringify(metrics, null, 2));
+            await page.screenshot({ path: `${out}/${suffix}-04-especie-controls.png` });
             if (metrics.horizontalOverflow) throw new Error(`Desbordamiento horizontal en ${suffix}: ${JSON.stringify(metrics)}`);
+            if (!controlBox || !metrics.nextButtonVisible) throw new Error(`Los controles de navegación no quedan accesibles en ${suffix}: ${JSON.stringify(metrics)}`);
             await page.close();
           }
           try {
@@ -78,5 +95,6 @@ jobs:
         with:
           name: phase-2-visual-review
           path: visual-review/
-          if-no-files-found: error
+          if-no-files-found: ignore
+          if: always()
           retention-days: 3
