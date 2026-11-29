@@ -2292,7 +2292,7 @@ import { onMount } from 'svelte';
     const backgroundTool=builderBackgroundToolDisplay();
     const classTool=(BUILDER_CLASS_DATA[builderData.className]?.tool||'').replace(/\.$/,'');
     return source==='background'
-      ? [...background.skills,backgroundTool,classTool,...builderData.classSkillChoices,...builderData.classToolsChoices].filter(Boolean)
+      ? [...background.skills,builderData.speciesSkill,...builderData.speciesFeatChoices,backgroundTool,classTool,...builderData.classSkillChoices,...builderData.classToolsChoices].filter(Boolean)
       : [...background.skills,builderData.speciesSkill,backgroundTool,classTool,...builderData.backgroundFeatChoices,...builderData.classSkillChoices,...builderData.classToolsChoices].filter(Boolean);
   }
   function builderAvailableSpeciesSkills() {
