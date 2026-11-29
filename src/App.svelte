@@ -14,6 +14,7 @@
   import './styles/character-spells.css';
   import { expandEncounterForCombat } from './encounterRules.mjs';
 import { onMount } from 'svelte';
+import { fetchWithTimeout } from './fetchWithTimeout';
   import OBR from '@owlbear-rodeo/sdk';
   
   import { GithubCharacterStorage, type GithubConfig, type GithubCharacterRecord } from './githubCharacterStorage';
@@ -1036,9 +1037,9 @@ import { onMount } from 'svelte';
     try {
       const query = '?select=sheet,player_name&room_id=eq.' + encodeURIComponent(supabaseRoomId) +
         '&player_id=eq.' + encodeURIComponent(characterId) + '&deleted_at=is.null&limit=1';
-      const response = await fetch(SUPABASE_URL + '/rest/v1/characters' + query, {
+      const response = await fetchWithTimeout(SUPABASE_URL + '/rest/v1/characters' + query, {
         headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY }
-      });
+      }, 12000);
       if (!response.ok) throw new Error('No se pudo recuperar la ficha para sincronizar Stat Bubbles.');
       const rows = await response.json();
       const stored = rows?.[0]?.sheet;
@@ -1388,7 +1389,7 @@ import { onMount } from 'svelte';
       const terms = CUENAME_SPECIES_SEARCH[species] || ['fantasy'];
       let generator: any = null;
       for (const term of terms) {
-        const searchResponse = await fetch('https://cuename.com/api/search?q=' + encodeURIComponent(term));
+        const searchResponse = await fetchWithTimeout('https://cuename.com/api/search?q=' + encodeURIComponent(term), {}, 10000);
         if (!searchResponse.ok) continue;
         const searchData = await searchResponse.json();
         const results = Array.isArray(searchData.results) ? searchData.results : [];
@@ -1408,18 +1409,18 @@ import { onMount } from 'svelte';
         if (generator) break;
       }
       if (!generator) {
-        const searchResponse = await fetch('https://cuename.com/api/search?q=fantasy');
+        const searchResponse = await fetchWithTimeout('https://cuename.com/api/search?q=fantasy', {}, 10000);
         if (!searchResponse.ok) throw new Error('No se pudo consultar el catálogo de nombres.');
         const searchData = await searchResponse.json();
         const results = Array.isArray(searchData.results) ? searchData.results : [];
         generator = results.find((item:any) => item?.id && /fantasy.*name|name.*fantasy/i.test(String(item.name || '')) && !/surname|family|last name/i.test(String(item.name || ''))) || results.find((item:any) => item?.id);
       }
       if (!generator?.id) throw new Error('No hay un generador disponible para esta especie.');
-      const generatedResponse = await fetch('https://cuename.com/api/generate', {
+      const generatedResponse = await fetchWithTimeout('https://cuename.com/api/generate', {
         method: 'POST',
         headers: {'Content-Type':'application/json'},
         body: JSON.stringify({generatorId:generator.id,count:20,gender})
-      });
+      }, 12000);
       if (!generatedResponse.ok) throw new Error('El servicio de nombres no respondió correctamente.');
       const generatedData = await generatedResponse.json();
       const names = Array.isArray(generatedData.names) ? generatedData.names.map((entry:any) => typeof entry === 'string' ? entry : entry?.name).filter((value:any) => typeof value === 'string' && value.trim()) : [];
@@ -1461,6 +1462,79 @@ import { onMount } from 'svelte';
     feat: 'Atacante salvaje', abilityIncreaseMode: 'two', abilityIncrease2: 'Fuerza', abilityIncrease1: 'Destreza', abilityIncrease3: 'Constitución', backgroundEquipment: 'A', backgroundToolChoice: '', classEquipmentChoice: 'A', classSkillChoices: [], classToolsChoices: [], classSpecialChoice: '', classSpellSelectionMode: 'manual', classExpertise: [], weaponMasteries: [], selectedCantrips: [], selectedSpells: [], wizardSpellbook: [], speciesChoice: '', speciesMagicAbility: '', speciesSkill: '', speciesExtraFeat: 'Habilidoso', speciesSize: '', speciesBreathShape: 'Cono', backgroundFeatChoices: [], speciesFeatChoices: [], languages: [], rogueLanguage: '', backgroundMagicCantrips: [], backgroundMagicSpell: '', backgroundMagicAbility: 'Inteligencia', warlockTomeCantrips: [], warlockTomeRituals: [], speciesMagicCantrips: [], speciesMagicSpell: '', speciesFeatMagicAbility: 'Inteligencia', skills: '', tools: '', equipment: '', traits: '', spells: '', notes: ''
   });
   let builderData: BuilderData = createInitialBuilderData();
+  const BUILDER_DRAFT_STORAGE_KEY = 'dnd2024-builder-draft-v1';
+  let builderDraftSaveTimer: ReturnType<typeof setTimeout> | undefined;
+  function builderDraftKey() {
+    const scope = webCreateMode ? 'web' : (supabaseRoomId && supabasePlayerId ? supabaseRoomId + ':' + supabasePlayerId : 'local');
+    return BUILDER_DRAFT_STORAGE_KEY + ':' + scope;
+  }
+  function builderDraftSnapshot() {
+    return {
+      version: 1,
+      savedAt: new Date().toISOString(),
+      data: builderData,
+      step: builderStep,
+      classChosen: builderClassChosen,
+      speciesChosen: builderSpeciesChosen,
+      backgroundChosen: builderBackgroundChosen,
+      backgroundSetup: builderBackgroundSetup,
+      speciesSetup: builderSpeciesSetup,
+      classSlide: builderClassSlideIndex,
+      backgroundSlide: builderBackgroundSlideIndex,
+      speciesSlide: builderSpeciesSlideIndex,
+      rolledScores: builderRolledScores,
+      rolledScoresByAbility: builderRolledScoresByAbility
+    };
+  }
+  function persistBuilderDraftNow() {
+    if (!playerCreating || demoPreview) return;
+    try { localStorage.setItem(builderDraftKey(), JSON.stringify(builderDraftSnapshot())); }
+    catch (error) { console.warn('No se pudo guardar el borrador local del creador', error); }
+  }
+  function scheduleBuilderDraftSave() {
+    if (builderDraftSaveTimer) clearTimeout(builderDraftSaveTimer);
+    builderDraftSaveTimer = setTimeout(() => {
+      builderDraftSaveTimer = undefined;
+      persistBuilderDraftNow();
+    }, 350);
+  }
+  function clearBuilderDraft() {
+    if (builderDraftSaveTimer) clearTimeout(builderDraftSaveTimer);
+    builderDraftSaveTimer = undefined;
+    try { localStorage.removeItem(builderDraftKey()); } catch {}
+  }
+  function restoreBuilderDraft(): boolean {
+    try {
+      const raw = localStorage.getItem(builderDraftKey());
+      if (!raw) return false;
+      const draft = JSON.parse(raw);
+      if (draft?.version !== 1 || !draft.data || typeof draft.data !== 'object') return false;
+      builderData = { ...createInitialBuilderData(), ...draft.data };
+      builderStep = Math.max(0, Math.min(11, Number(draft.step) || 0));
+      builderClassChosen = Boolean(draft.classChosen);
+      builderSpeciesChosen = Boolean(draft.speciesChosen);
+      builderBackgroundChosen = Boolean(draft.backgroundChosen);
+      builderBackgroundSetup = Boolean(draft.backgroundSetup);
+      builderSpeciesSetup = Boolean(draft.speciesSetup);
+      builderClassSlideIndex = Math.max(0, Number(draft.classSlide) || 0);
+      builderBackgroundSlideIndex = Math.max(0, Number(draft.backgroundSlide) || 0);
+      builderSpeciesSlideIndex = Math.max(0, Number(draft.speciesSlide) || 0);
+      builderRolledScores = Array.isArray(draft.rolledScores) ? draft.rolledScores : [];
+      builderRolledScoresByAbility = draft.rolledScoresByAbility && typeof draft.rolledScoresByAbility === 'object' ? draft.rolledScoresByAbility : {};
+      builderPreview = null;
+      builderStepError = '';
+      return true;
+    } catch (error) {
+      console.warn('El borrador local del creador no se pudo recuperar', error);
+      return false;
+    }
+  }
+  $: if (playerCreating && !demoPreview) {
+    builderData; builderStep; builderClassChosen; builderSpeciesChosen; builderBackgroundChosen;
+    builderBackgroundSetup; builderSpeciesSetup; builderClassSlideIndex; builderBackgroundSlideIndex;
+    builderSpeciesSlideIndex; builderRolledScores; builderRolledScoresByAbility;
+    scheduleBuilderDraftSave();
+  }
   function resetBuilder() {
     builderData = createInitialBuilderData();
     builderData.player = playerName || '';
@@ -2962,6 +3036,7 @@ import { onMount } from 'svelte';
       if (webCreateMode) characterToSave._creationSource = 'web';
       if (webCreateMode) supabasePlayerName = builderData.player || supabasePlayerName || 'Jugador';
       await saveCharacterToSupabase(characterToSave);
+      clearBuilderDraft();
       builderPreview = null;
       sheet = characterToSave;
       playerCreating = false;
@@ -2991,6 +3066,7 @@ import { onMount } from 'svelte';
     try {
       const characterToSave = JSON.parse(JSON.stringify(builderPreview)) as RawSheet;
       await saveCharacterToSupabase(characterToSave);
+      clearBuilderDraft();
       sheet = characterToSave;
       builderPreview = null;
       playerCreating = false;
@@ -3011,7 +3087,14 @@ import { onMount } from 'svelte';
     if (demoPreview) sheet = null;
     demoPreview = false;
     importOpen = false;
-    resetBuilder();
+    const hasDraft = (() => { try { return Boolean(localStorage.getItem(builderDraftKey())); } catch { return false; } })();
+    if (hasDraft && window.confirm('Hay un borrador de creación guardado en este dispositivo. ¿Quieres continuar donde lo dejaste?')) {
+      if (!restoreBuilderDraft()) resetBuilder();
+      else notice = 'Borrador recuperado. Puedes continuar la creación desde el último paso guardado.';
+    } else {
+      if (hasDraft) clearBuilderDraft();
+      resetBuilder();
+    }
     playerCreating = true;
   }
   function openDemoPreview() {
@@ -3932,7 +4015,7 @@ import ITEMS from './items.json';
     if (demoPreview) return;
     if (!supabaseRoomId || !playerId) throw new Error('La ficha solo puede guardarse cuando el jugador está conectado a una sala de Owlbear con identidad disponible.');
     snapshot._creationSource = snapshot._creationSource === 'web' || webCreateMode ? 'web' : 'owlbear';
-    const response = await fetch(SUPABASE_URL + '/rest/v1/characters?on_conflict=room_id,player_id', {
+    const response = await fetchWithTimeout(SUPABASE_URL + '/rest/v1/characters?on_conflict=room_id,player_id', {
       method: 'POST',
       headers: {
         apikey: SUPABASE_KEY,
@@ -3948,7 +4031,7 @@ import ITEMS from './items.json';
         sheet: snapshot,
         deleted_at: null
       })
-    });
+    }, 15000);
     if (!response.ok) throw new Error('Supabase (' + response.status + '): ' + await response.text());
     syncStatus = 'Ficha guardada en Supabase.';
     if (OBR.isAvailable) void syncCharacterBubbles(snapshot, playerId).catch(error => console.error('No se pudieron actualizar las burbujas del token', error));
@@ -4049,9 +4132,9 @@ import ITEMS from './items.json';
     if (!supabaseRoomId || !supabasePlayerId) return null;
     const query = '?select=sheet&room_id=eq.' + encodeURIComponent(supabaseRoomId) +
       '&player_id=eq.' + encodeURIComponent(supabasePlayerId) + '&deleted_at=is.null&limit=1';
-    const response = await fetch(SUPABASE_URL + '/rest/v1/characters' + query, {
+    const response = await fetchWithTimeout(SUPABASE_URL + '/rest/v1/characters' + query, {
       headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY }
-    });
+    }, 12000);
     if (!response.ok) throw new Error('No se pudo recuperar la ficha de Supabase (' + response.status + ').');
     const rows = await response.json();
     const stored = rows?.[0]?.sheet;
@@ -6786,6 +6869,7 @@ import ITEMS from './items.json';
   }
 
   onMount(() => {
+    window.addEventListener('pagehide', persistBuilderDraftNow);
     void migrateBundledPortraitsToSupabase().catch(error=>console.error('No se pudo completar la migración de retratos cuadrados',error));
     void loadCommunityPortraits().catch(error => console.error('No se pudo cargar la biblioteca comunitaria', error));
     try {
