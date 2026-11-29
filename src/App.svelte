@@ -3679,9 +3679,13 @@ import ITEMS from './items.json';
       syncPending = JSON.stringify(sheet) !== JSON.stringify(snapshot);
       if (syncPending) supabaseSaveTimer = setTimeout(() => { void flushAutoSync(); }, 350);
     } catch (error) {
-      syncStatus = 'Error al guardar en Supabase: ' + (error instanceof Error ? error.message : String(error));
+      syncStatus = 'No se pudieron sincronizar los cambios. Se conservarán en esta sesión y se volverá a intentar automáticamente: ' + (error instanceof Error ? error.message : String(error));
+      syncPending = true;
     } finally {
       supabaseSaving = false;
+      if (syncPending && !supabaseSaveTimer) {
+        supabaseSaveTimer = setTimeout(() => { void flushAutoSync(); }, 5000);
+      }
     }
   }
 
@@ -4145,8 +4149,8 @@ import ITEMS from './items.json';
     if (!supabaseRoomId) return;
     const headers = { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY };
     const [response, publicResponse] = await Promise.all([
-      fetch(SUPABASE_URL + '/rest/v1/characters?select=player_id,player_name,sheet,deleted_at&room_id=eq.' + encodeURIComponent(supabaseRoomId) + '&deleted_at=is.null&order=updated_at.desc', { headers }),
-      fetch(SUPABASE_URL + '/rest/v1/characters?select=player_id,player_name,sheet,deleted_at&room_id=eq.' + encodeURIComponent(PUBLIC_WEB_ROOM_ID) + '&deleted_at=is.null&order=updated_at.desc', { headers })
+      fetchWithTimeout(SUPABASE_URL + '/rest/v1/characters?select=player_id,player_name,sheet,deleted_at&room_id=eq.' + encodeURIComponent(supabaseRoomId) + '&deleted_at=is.null&order=updated_at.desc', { headers }, 12000),
+      fetchWithTimeout(SUPABASE_URL + '/rest/v1/characters?select=player_id,player_name,sheet,deleted_at&room_id=eq.' + encodeURIComponent(PUBLIC_WEB_ROOM_ID) + '&deleted_at=is.null&order=updated_at.desc', { headers }, 12000)
     ]);
     if (!response.ok) throw new Error('No se pudieron cargar las fichas de la sala desde Supabase.');
     if (!publicResponse.ok) throw new Error('No se pudieron cargar los personajes creados desde el enlace general.');
