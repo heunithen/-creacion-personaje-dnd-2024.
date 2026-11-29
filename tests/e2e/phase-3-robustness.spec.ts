@@ -87,16 +87,19 @@ test('@phase3 conserva las respuestas HTTP y sus cuerpos', async () => {
   }
 });
 
-test('@phase3 el programador permite reintentar después de ejecutar un intento fallido', async () => {
+test('@phase3 el programador reintenta tras un fallo y se detiene cuando la sincronización se recupera', async () => {
   let attempts = 0;
-  const scheduler = createRetryScheduler(() => { attempts += 1; });
+  let recovered = false;
+  let scheduler: ReturnType<typeof createRetryScheduler>;
+  scheduler = createRetryScheduler(() => {
+    attempts += 1;
+    if (attempts === 1) scheduler.schedule(15);
+    else recovered = true;
+  });
   scheduler.schedule(15);
   expect(scheduler.isPending()).toBeTruthy();
-  await new Promise(resolve => setTimeout(resolve, 30));
-  expect(attempts).toBe(1);
-  expect(scheduler.isPending()).toBeFalsy();
-  scheduler.schedule(15);
-  await new Promise(resolve => setTimeout(resolve, 30));
+  await new Promise(resolve => setTimeout(resolve, 50));
   expect(attempts).toBe(2);
+  expect(recovered).toBeTruthy();
   expect(scheduler.isPending()).toBeFalsy();
 });
