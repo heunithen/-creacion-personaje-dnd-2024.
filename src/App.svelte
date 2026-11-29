@@ -3707,6 +3707,12 @@ import ITEMS from './items.json';
     editField(valueStat || stat, 'value', event);
   }
 
+  function editCharacterName(event: Event) {
+    if (!sheet) return;
+    sheet.name = (event.currentTarget as HTMLElement).innerText.trim();
+    sheet = { ...sheet }; scheduleAutoSync();
+  }
+
   function editInlineStat(pair: { heading: RawSection; values?: RawSection }, stat: RawStat, index: number, event: Event) {
     const valueStat = pair.values?.stats?.[index];
     const target = valueStat || stat;
@@ -7906,7 +7912,7 @@ import './styles/character-portrait-picker.css';
             <div class="portrait-frame">{#if sheet.portrait}<img src={String(sheet.portrait)} alt="Retrato de {sheet.name || 'personaje'}" />{:else}<button type="button" class="sheet-portrait-choose" on:click={()=>{sheetPortraitPickerOpen=true;portraitPickerError='';}} aria-label="Elegir imagen del personaje" title="Elegir imagen del personaje">＋</button>{/if}</div>
             <div class="sheet-banner-copy">
               <span class="sheet-kicker">D&D · 2024</span>
-              <h1 class="character-name inline-edit-value" contenteditable={!webReadOnly && !demoPreview} role="textbox" aria-label="Nombre del personaje" spellcheck="false" on:blur={(e)=>{sheet.name=(e.currentTarget as HTMLElement).innerText.trim();sheet={...sheet};scheduleAutoSync();}}>{sheet.name || 'Personaje'}</h1>
+              <h1 class="character-name inline-edit-value" contenteditable={!webReadOnly && !demoPreview} role="textbox" aria-label="Nombre del personaje" spellcheck="false" on:blur={editCharacterName}>{sheet.name || 'Personaje'}</h1>
               <div class="sheet-banner-meta">
                 <span class="level-up-trigger"><span class="inline-edit-value" contenteditable={!webReadOnly && !demoPreview} role="textbox" spellcheck="false" on:blur={(e)=>editNamedSheetValue(['Clase'],e)}>{sheetClassName(sheet) || 'Clase sin definir'}</span> · Nivel <span class="inline-edit-value" contenteditable={!webReadOnly && !demoPreview} role="textbox" spellcheck="false" on:blur={(e)=>editNamedSheetValue(['Nivel','Nivel de clase'],e)}>{sheetLevel(sheet)}</span></span>
                 <span class="inline-edit-value" contenteditable={!webReadOnly && !demoPreview} role="textbox" spellcheck="false" on:blur={(e)=>editNamedSheetValue(['Especie','Raza'],e)}>{sheetValueByNames(sheet, ['Especie','Raza']) || 'Especie sin definir'}</span>
