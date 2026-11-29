@@ -1,0 +1,46 @@
+name: Phase 3 robustness validation
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'tests/e2e/phase-3-robustness.spec.ts'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'playwright.config.ts'
+      - '.github/workflows/phase3-robustness.yml'
+  push:
+    branches:
+      - 'work/phase-3-functional-robustness-2026-11-29'
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: TypeScript and Svelte checks
+        run: npm run check
+      - name: CSS audit
+        run: npm run audit:css
+      - name: Character creator regression tests
+        run: npm run test:builder
+      - name: Encounter regression tests
+        run: npm run test:encounters
+      - name: Manual and progression audit
+        run: npm run audit:manual
+      - name: Production build
+        run: npm run build
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+      - name: Draft recovery and timeout browser tests
+        run: npm run test:e2e -- --grep "@phase3"
