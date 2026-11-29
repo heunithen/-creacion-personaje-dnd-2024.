@@ -54,3 +54,7 @@
     line-height:1.4;
   }
 }
+
+ 
+.builder-background-select-action{border-color:#bd922f;color:#f1d58d}
+.builder-background-select-action.chosen{border-color:#f1d58d;background:#66501e;color:#fff}
