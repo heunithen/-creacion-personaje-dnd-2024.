@@ -1,0 +1,70 @@
+name: Phase 2 browser visual review
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  visual-review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - name: Capture desktop and mobile creator screens
+        shell: bash
+        run: |
+          npm run preview -- --host 127.0.0.1 --port 4173 --strictPort > /tmp/vite-preview.log 2>&1 &
+          PREVIEW_PID=$!
+          trap 'kill $PREVIEW_PID 2>/dev/null || true' EXIT
+          node --input-type=module <<'EOF'
+          import { chromium } from '@playwright/test';
+          import fs from 'node:fs';
+          const out = 'visual-review';
+          fs.mkdirSync(out, { recursive: true });
+          const browser = await chromium.launch({ headless: true });
+          const base = 'http://127.0.0.1:4173/-creacion-personaje-dnd-2024./';
+          async function capture(viewport, suffix) {
+            const page = await browser.newPage({ viewport, deviceScaleFactor: 1 });
+            await page.goto(base, { waitUntil: 'networkidle' });
+            await page.getByRole('heading', { name: '01. Concepto del personaje' }).waitFor();
+            const states = ['concepto'];
+            await page.screenshot({ path: `${out}/${suffix}-01-concepto.png`, fullPage: true });
+            const next = page.locator('.builder-actions button.primary');
+            await next.click();
+            await page.locator('.builder-class-title').waitFor();
+            await page.screenshot({ path: `${out}/${suffix}-02-clase.png`, fullPage: true });
+            await page.locator('.builder-class-select-action').click();
+            await next.click();
+            await page.locator('.builder-background-title').waitFor();
+            await page.screenshot({ path: `${out}/${suffix}-03-trasfondo.png`, fullPage: true });
+            await page.locator('.builder-background-select-action').click();
+            await next.click();
+            await page.locator('.builder-species-title-row h4').waitFor();
+            await page.screenshot({ path: `${out}/${suffix}-04-especie.png`, fullPage: true });
+            const metrics = await page.evaluate(() => ({
+              viewportWidth: window.innerWidth,
+              documentWidth: document.documentElement.scrollWidth,
+              bodyWidth: document.body.scrollWidth,
+              horizontalOverflow: document.documentElement.scrollWidth > window.innerWidth
+            }));
+            fs.writeFileSync(`${out}/${suffix}-metrics.json`, JSON.stringify(metrics, null, 2));
+            if (metrics.horizontalOverflow) throw new Error(`Desbordamiento horizontal en ${suffix}: ${JSON.stringify(metrics)}`);
+            await page.close();
+          }
+          try {
+            await capture({ width: 390, height: 844 }, 'mobile');
+            await capture({ width: 1365, height: 900 }, 'desktop');
+          } finally {
+            await browser.close();
+          }
+          EOF
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phase-2-visual-review
+          path: visual-review/
+          if-no-files-found: error
+          retention-days: 3
