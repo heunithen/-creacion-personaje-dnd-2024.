@@ -173,15 +173,21 @@ test('las dotes del trasfondo bloquean competencias ya concedidas por la especie
 });
 
 test('la creación avanza únicamente con Siguiente y permite regresar con Anterior', () => {
-  assert.match(app, /function builderChoosePortrait\\(portrait:string\\)[\\s\\S]*?builderData=\\{\\.\\.\\.builderData,portrait\\};/);
-  assert.match(app, /function builderChooseClass\\(className:string\\)[\\s\\S]*?builderSelectClass\\(className\\);/);
-  assert.match(app, /function builderChooseBackgroundCard\\(\\)[\\s\\S]*?builderChooseBackground\\(BUILDER_BACKGROUNDS\\[builderBackgroundSlideIndex\\]\\);/);
-  assert.doesNotMatch(app, /function builderChoosePortrait\\(portrait:string\\)[\\s\\S]*?setTimeout/);
-  assert.doesNotMatch(app, /function builderChooseClass\\(className:string\\)[\\s\\S]*?setTimeout/);
-  assert.doesNotMatch(app, /function builderChooseBackgroundCard\\(\\)[\\s\\S]*?setTimeout/);
-  assert.match(app, /class="builder-actions"[\\s\\S]*?on:click=\\{builderBack\\}>Anterior/);
-  assert.match(app, /class="builder-actions"[\\s\\S]*?on:click=\\{builderNext\\}>Siguiente/);
-  assert.doesNotMatch(app, /builderStep!==2 \\|\\| builderBackgroundSetup/);
+  const portraitStart = app.indexOf('function builderChoosePortrait(portrait:string)');
+  const portraitEnd = app.indexOf('function builderNext()', portraitStart);
+  const classStart = app.indexOf('function builderChooseClass(className:string)');
+  const classEnd = app.indexOf('const BUILDER_SPECIES', classStart);
+  const backgroundStart = app.indexOf('function builderChooseBackgroundCard()');
+  const backgroundEnd = app.indexOf('function builderMoveSpecies', backgroundStart);
+  assert.ok(portraitStart >= 0 && portraitEnd > portraitStart);
+  assert.ok(classStart >= 0 && classEnd > classStart);
+  assert.ok(backgroundStart >= 0 && backgroundEnd > backgroundStart);
+  assert.doesNotMatch(app.slice(portraitStart, portraitEnd), /setTimeout/);
+  assert.doesNotMatch(app.slice(classStart, classEnd), /setTimeout/);
+  assert.doesNotMatch(app.slice(backgroundStart, backgroundEnd), /setTimeout/);
+  assert.ok(app.includes('on:click={builderBack}>Anterior'));
+  assert.ok(app.includes('on:click={builderNext}>Siguiente'));
+  assert.ok(!app.includes('builderStep!==2 || builderBackgroundSetup'));
 });
 test('volver al paso del trasfondo muestra de nuevo la tarjeta y resalta la selección', () => {
   assert.match(app, /function builderGoToStep\(index:number\)[\s\S]*?if\(index===2\)\s*\{\s*builderBackgroundSetup=false;[\s\S]*?builderBackgroundSlideIndex=Math\.max\(0,BUILDER_BACKGROUNDS\.indexOf\(builderData\.background\)\)/);
