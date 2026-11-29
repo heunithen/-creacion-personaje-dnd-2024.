@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { fetchWithTimeout } from '../../src/fetchWithTimeout';
+import { createRetryScheduler } from '../../src/retryScheduler';
 
 const draftKey = 'dnd2024-builder-draft-v1:web';
 const seedDraft = {
@@ -84,4 +85,18 @@ test('@phase3 conserva las respuestas HTTP y sus cuerpos', async () => {
   } finally {
     globalThis.fetch = originalFetch;
   }
+});
+
+test('@phase3 el programador permite reintentar después de ejecutar un intento fallido', async () => {
+  let attempts = 0;
+  const scheduler = createRetryScheduler(() => { attempts += 1; });
+  scheduler.schedule(15);
+  expect(scheduler.isPending()).toBeTruthy();
+  await new Promise(resolve => setTimeout(resolve, 30));
+  expect(attempts).toBe(1);
+  expect(scheduler.isPending()).toBeFalsy();
+  scheduler.schedule(15);
+  await new Promise(resolve => setTimeout(resolve, 30));
+  expect(attempts).toBe(2);
+  expect(scheduler.isPending()).toBeFalsy();
 });
