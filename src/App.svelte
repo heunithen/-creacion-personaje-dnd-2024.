@@ -2310,6 +2310,7 @@ import { onMount } from 'svelte';
   }
   function builderValidFeatChoices(feat:string, choices:string[], source:'background'|'species') {
     const options=builderFeatChoiceOptions(feat);
+    if(options.length===0) return choices.length===0;
     const blocked=builderFeatChoiceBlocked(feat,source);
     return choices.length===3 && new Set(choices).size===3 && choices.every(choice=>options.includes(choice)&&!blocked.includes(choice));
   }
