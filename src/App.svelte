@@ -1878,8 +1878,21 @@ import { onMount } from 'svelte';
   function builderMoveClass(direction:number) {
     builderClassSlideIndex = (builderClassSlideIndex + direction + BUILDER_CLASSES.length) % BUILDER_CLASSES.length;
   }
+  let builderBackgroundSelectionToken=0;
   function builderMoveBackground(direction:number) {
+    builderBackgroundSelectionToken++;
     builderBackgroundSlideIndex = (builderBackgroundSlideIndex + direction + BUILDER_BACKGROUNDS.length) % BUILDER_BACKGROUNDS.length;
+  }
+  function builderChooseBackgroundCard() {
+    const selectedBackground=BUILDER_BACKGROUNDS[builderBackgroundSlideIndex];
+    builderChooseBackground(selectedBackground);
+    const token=++builderBackgroundSelectionToken;
+    window.setTimeout(() => {
+      if(token!==builderBackgroundSelectionToken || builderStep!==2 || builderData.background!==selectedBackground) return;
+      builderBackgroundSetup=true;
+      builderStepError='';
+      keepBuilderAtTop();
+    },1500);
   }
   function builderMoveSpecies(direction:number) {
     builderSpeciesSlideIndex = (builderSpeciesSlideIndex + direction + BUILDER_SPECIES.length) % BUILDER_SPECIES.length;
@@ -7589,12 +7602,12 @@ import './styles/character-portrait-picker.css';
 
               
               {#if !builderBackgroundSetup}
-              <section class="builder-background-flyer" aria-label={'Información del trasfondo '+BUILDER_BACKGROUNDS[builderBackgroundSlideIndex]}>
+              <section class="builder-background-flyer" class:chosen={builderBackgroundChosen && builderData.background===BUILDER_BACKGROUNDS[builderBackgroundSlideIndex]} role="button" tabindex="0" aria-pressed={builderBackgroundChosen && builderData.background===BUILDER_BACKGROUNDS[builderBackgroundSlideIndex]} aria-label={'Elegir trasfondo '+BUILDER_BACKGROUNDS[builderBackgroundSlideIndex]} on:click={builderChooseBackgroundCard} on:keydown={(event)=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();builderChooseBackgroundCard();}}}>
                 <div class="builder-background-topline"><span>MANUAL DEL JUGADOR</span><span class="builder-background-counter">{builderBackgroundSlideIndex+1} / {BUILDER_BACKGROUNDS.length}</span></div>
                 <div class="builder-background-title-row">
-                  <button type="button" class="builder-class-arrow" aria-label="Trasfondo anterior" on:click={()=>builderMoveBackground(-1)}>‹</button>
+                  <button type="button" class="builder-class-arrow" aria-label="Trasfondo anterior" on:click|stopPropagation={()=>builderMoveBackground(-1)}>‹</button>
                   <h4 class="builder-background-title">{BUILDER_BACKGROUNDS[builderBackgroundSlideIndex]}</h4>
-                  <button type="button" class="builder-class-arrow" aria-label="Trasfondo siguiente" on:click={()=>builderMoveBackground(1)}>›</button>
+                  <button type="button" class="builder-class-arrow" aria-label="Trasfondo siguiente" on:click|stopPropagation={()=>builderMoveBackground(1)}>›</button>
                 </div>
                 <div class="builder-background-ability-chips">{#each BUILDER_BACKGROUND_DATA[BUILDER_BACKGROUNDS[builderBackgroundSlideIndex]].abilities as ability}<span>{ability}</span>{/each}</div>
                 <div class="builder-background-content">
@@ -7913,7 +7926,7 @@ import './styles/character-portrait-picker.css';
             {/if}
             {#if builderStepError}<p class="builder-step-error" role="alert">{builderStepError}</p>{/if}
             <div class="builder-actions">
-              {#if builderStep>0 && builderStep<11 && builderStep!==1}<button class="primary" on:click={builderNext}>Siguiente</button>{:else if builderStep===11}<button type="button" class="primary" on:click={finishBuilder}>Guardar cambios y abrir ficha</button>{/if}
+              {#if builderStep>0 && builderStep<11 && builderStep!==1 && (builderStep!==2 || builderBackgroundSetup)}<button class="primary" on:click={builderNext}>Siguiente</button>{:else if builderStep===11}<button type="button" class="primary" on:click={finishBuilder}>Guardar cambios y abrir ficha</button>{/if}
             </div>
           {:else}
 <div class="section-heading"><h3>Personaje generado</h3><span class="count">Nivel 1</span></div>
