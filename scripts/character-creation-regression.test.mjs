@@ -9,7 +9,7 @@ import {
 } from '../src/builderRules.mjs';
 
 const app = fs.readFileSync('src/App.svelte', 'utf8');
-const styles = fs.readFileSync('src/app.css', 'utf8');
+const styles = fs.readFileSync('src/styles/creator-and-sheet-polish.css', 'utf8');
 function extractConstant(name) {
   const startMatch = new RegExp('const\\s+' + name + '(?:\\s*:[^=]+)?\\s*=\\s*([\\[{])').exec(app);
   assert.ok(startMatch, 'No se encontró la constante ' + name);
