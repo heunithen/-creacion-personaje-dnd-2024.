@@ -3707,6 +3707,16 @@ import ITEMS from './items.json';
     editField(valueStat || stat, 'value', event);
   }
 
+  function editInlineStat(pair: { heading: RawSection; values?: RawSection }, stat: RawStat, index: number, event: Event) {
+    const valueStat = pair.values?.stats?.[index];
+    const target = valueStat || stat;
+    target.value = (event.currentTarget as HTMLElement).innerText.trim();
+    if (sheet) {
+      sheet = { ...sheet };
+      scheduleAutoSync();
+    }
+  }
+
   function importJson(event: Event) {
     const input = event.currentTarget as HTMLInputElement;
     const file = input.files?.[0];
@@ -6210,12 +6220,20 @@ import ITEMS from './items.json';
   }
 
   function playerSidePairs(kind: 'saves' | 'skills' | 'training', sections: RawSection[] = sheet?.sections || []) {
-    return sectionPairs(sections).filter(pair => {
+    const pairs = sectionPairs(sections).filter(pair => {
       const heading = String(pair.heading.name || '').toLocaleLowerCase();
       const category = sectionTab(heading);
       if (kind === 'skills') return category === 'Skills';
       if (kind === 'training') return category === 'Rasgos y competencias';
       return /salvaci|saving throw/.test(heading);
+    });
+    if (kind !== 'skills') return pairs;
+    const seen = new Set<string>();
+    return pairs.filter(pair => {
+      const signature = (pair.heading.stats || []).map(stat => normalizeLevelText(String(stat.name || ''))).sort().join('|');
+      if (!signature || seen.has(signature)) return false;
+      seen.add(signature);
+      return true;
     });
   }
 
@@ -7927,7 +7945,7 @@ import './styles/character-portrait-picker.css';
                     {#each pair.heading.stats || [] as stat, i}
                       {@const skillValue = (displayValue(pair.values?.stats?.[i]?.value) || displayValue(stat.value)).replace(/\s*[·,]?\s*(Competente|Pericia)\b/gi, '').replace(/\s*\(Competencia\)/gi, '')}
                       {@const skillBonus = skillBonusNumber(skillValue)}
-                      <div class="sheet-stat" class:proficient={skillIsProficient(String(stat.name || ''), sheet)} class:expertise={skillIsExpertise(String(stat.name || ''), sheet)}><span class="stat-label">{stat.name || ''}</span><div class="stat-value sheet-readonly-value skill-number">{#if skillBonus !== null}<button type="button" class="inline-roll" class:proficient={skillIsProficient(String(stat.name || ''), sheet)} class:expertise={skillIsExpertise(String(stat.name || ''), sheet)} title="Tirar 1d20{signedBonus(skillBonus)} en Dice+" on:click={() => sendSheetRoll('1d20' + signedBonus(skillBonus), String(stat.name || 'Habilidad'))}>{signedBonus(skillBonus)}</button>{:else}{skillValue}{/if}</div></div>
+                      <div class="sheet-stat" class:proficient={skillIsProficient(String(stat.name || ''), sheet)} class:expertise={skillIsExpertise(String(stat.name || ''), sheet)}><span class="stat-label">{stat.name || ''}</span><div class="stat-value sheet-readonly-value skill-number"><span class="inline-edit-value" contenteditable={!webReadOnly && !demoPreview} role="textbox" aria-label={'Valor de '+String(stat.name || 'habilidad')} spellcheck="false" on:blur={(e)=>editInlineStat(pair,stat,i,e)}>{skillBonus !== null ? signedBonus(skillBonus) : skillValue}</span>{#if skillBonus !== null}<button type="button" class="inline-roll" class:proficient={skillIsProficient(String(stat.name || ''), sheet)} class:expertise={skillIsExpertise(String(stat.name || ''), sheet)} title="Tirar 1d20{signedBonus(skillBonus)} en Dice+" on:click={() => sendSheetRoll('1d20' + signedBonus(skillBonus), String(stat.name || 'Habilidad'))}>🎲</button>{/if}</div></div>
                     {/each}
                   </div>
                 </section>
@@ -8371,9 +8389,7 @@ import './styles/character-portrait-picker.css';
                         {#each pair.heading.stats || [] as stat, i}
                           <div class="sheet-stat">
                             <span class="stat-label">{stat.name || ''}</span>
-                            <div class="stat-value sheet-readonly-value">{#each rollableParts(displayValue(pair.values?.stats?.[i]?.value) || displayValue(stat.value)) as part}
-                              {#if part.rollable}<button type="button" class="inline-roll" title="Tirar {part.notation} en Dice+" on:click={() => sendSheetRoll(part.notation, String(stat.name || pair.heading.name || 'Tirada'))}>{part.text}</button>{:else}<span>{part.text}</span>{/if}
-                            {/each}</div>
+                            <div class="stat-value sheet-readonly-value inline-edit-value" contenteditable={!webReadOnly && !demoPreview} role="textbox" aria-label={'Valor de '+String(stat.name || pair.heading.name || 'dato')} spellcheck="false" on:blur={(e)=>editInlineStat(pair,stat,i,e)}>{displayValue(pair.values?.stats?.[i]?.value) || displayValue(stat.value)}</div>
                           </div>
                         {/each}
                       </div>
