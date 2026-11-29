@@ -3711,10 +3711,32 @@ import ITEMS from './items.json';
     const valueStat = pair.values?.stats?.[index];
     const target = valueStat || stat;
     target.value = (event.currentTarget as HTMLElement).innerText.trim();
-    if (sheet) {
-      sheet = { ...sheet };
-      scheduleAutoSync();
+    if (sheet) { sheet = { ...sheet }; scheduleAutoSync(); }
+  }
+
+  function editNamedSheetValue(names: string[], event: Event) {
+    if (!sheet) return;
+    const wanted = names.map(normalizeLevelText);
+    for (const pair of sectionPairs(sheet.sections || [])) {
+      const index = (pair.heading.stats || []).findIndex(stat => wanted.includes(normalizeLevelText(String(stat.name || ''))));
+      if (index < 0) continue;
+      const target = pair.values?.stats?.[index] || pair.heading.stats![index];
+      target.value = (event.currentTarget as HTMLElement).innerText.trim();
+      sheet = { ...sheet }; scheduleAutoSync(); return;
     }
+  }
+
+  function displayOverride(key: string, fallback: string) {
+    const overrides = (sheet as any)?.displayOverrides || {};
+    return String(overrides[key] ?? fallback);
+  }
+
+  function editDisplayOverride(key: string, event: Event) {
+    if (!sheet) return;
+    const overrides = { ...((sheet as any).displayOverrides || {}) };
+    overrides[key] = (event.currentTarget as HTMLElement).innerText.trim();
+    (sheet as any).displayOverrides = overrides;
+    sheet = { ...sheet }; scheduleAutoSync();
   }
 
   function importJson(event: Event) {
@@ -7208,9 +7230,9 @@ import './styles/character-portrait-picker.css';
                 <div class="spell-details">
                   <div class="spell-meta">
                     <p><strong>Tiempo de lanzamiento:</strong> {spell.castingTime || '—'}</p>
-                    <p><strong>Alcance:</strong> {spell.range || '—'}</p>
-                    <p><strong>Componentes:</strong> {spell.components || '—'}</p>
-                    <p><strong>Duración:</strong> {spell.duration || '—'}</p>
+                    <p><strong>Alcance:</strong> <span class="inline-edit-value" contenteditable={!webReadOnly && !demoPreview} role="textbox" spellcheck="false" on:blur={(e)=>editDisplayOverride('spell-range-'+spell.name,e)}>{displayOverride('spell-range-'+spell.name,spell.range || '—')}</span></p>
+                    <p><strong>Componentes:</strong> <span class="inline-edit-value" contenteditable={!webReadOnly && !demoPreview} role="textbox" spellcheck="false" on:blur={(e)=>editDisplayOverride('spell-components-'+spell.name,e)}>{displayOverride('spell-components-'+spell.name,spell.components || '—')}</span></p>
+                    <p><strong>Duración:</strong> <span class="inline-edit-value" contenteditable={!webReadOnly && !demoPreview} role="textbox" spellcheck="false" on:blur={(e)=>editDisplayOverride('spell-duration-'+spell.name,e)}>{displayOverride('spell-duration-'+spell.name,spell.duration || '—')}</span></p>
                     {#if spell.special.length}<p><strong>Especial:</strong> {spell.special.join(', ')}</p>{/if}
                   </div>
                   <p class="spell-description">{spell.description || 'Descripción no disponible en el texto extraído del manual.'}</p>
@@ -7874,7 +7896,7 @@ import './styles/character-portrait-picker.css';
             <div class="portrait-frame">{#if sheet.portrait}<img src={String(sheet.portrait)} alt="Retrato de {sheet.name || 'personaje'}" />{:else}<button type="button" class="sheet-portrait-choose" on:click={()=>{sheetPortraitPickerOpen=true;portraitPickerError='';}} aria-label="Elegir imagen del personaje" title="Elegir imagen del personaje">＋</button>{/if}</div>
             <div class="sheet-banner-copy">
               <span class="sheet-kicker">D&D · 2024</span>
-              <h1 class="character-name">{sheet.name || 'Personaje'}</h1>
+              <h1 class="character-name inline-edit-value" contenteditable={!webReadOnly && !demoPreview} role="textbox" aria-label="Nombre del personaje" spellcheck="false" on:blur={(e)=>{sheet.name=(e.currentTarget as HTMLElement).innerText.trim();sheet={...sheet};scheduleAutoSync();}}>{sheet.name || 'Personaje'}</h1>
               <div class="sheet-banner-meta">
                 <span class="level-up-trigger">{sheetClassName(sheet) || 'Clase sin definir'} · Nivel {sheetLevel(sheet)}</span>
                 <span>{sheetValueByNames(sheet, ['Especie','Raza']) || 'Especie sin definir'}</span>
@@ -7899,7 +7921,7 @@ import './styles/character-portrait-picker.css';
                   {@const saveBonus = savingThrowNumber(String(stat.name || ''), sheet?.sections || [])}
                   <div class="attribute-plaque">
                     <span>{stat.name || ''}</span>
-                    <strong class="ability-score">{score ?? '—'}</strong>
+                    <strong class="ability-score inline-edit-value" contenteditable={!webReadOnly && !demoPreview} role="textbox" aria-label={'Puntuación de '+String(stat.name || 'característica')} spellcheck="false" on:blur={(e)=>editInlineStat(pair,stat,i,e)}>{score ?? '—'}</strong>
                     {#if modifier !== null}
                       <button type="button" class="inline-roll ability-bonus-roll" title="Tirar 1d20{signedBonus(modifier)} en Dice+" on:click={() => sendSheetRoll('1d20' + signedBonus(modifier), String(stat.name || 'Característica'))}>{signedBonus(modifier)}</button>
                     {:else}
@@ -7908,7 +7930,7 @@ import './styles/character-portrait-picker.css';
                     <div class="saving-throw-line" class:proficient={savingThrowIsProficient(String(stat.name || ''), sheet.sections || [])}>
                       <span>Salvación</span>
                       {#if saveBonus !== null}
-                        <button type="button" class="inline-roll" title="Tirar 1d20{signedBonus(saveBonus)} en Dice+" on:click={() => sendSheetRoll('1d20' + signedBonus(saveBonus), 'Salvación de ' + String(stat.name || ''))}>{signedBonus(saveBonus)}</button>
+                        <span class="inline-edit-value" contenteditable={!webReadOnly && !demoPreview} role="textbox" aria-label={'Salvación de '+String(stat.name || '')} spellcheck="false" on:blur={(e)=>editNamedSheetValue([String(stat.name || '')+' salvación','Salvación '+String(stat.name || '')],e)}>{signedBonus(saveBonus)}</span><button type="button" class="inline-roll" title="Tirar 1d20{signedBonus(saveBonus)} en Dice+" on:click={() => sendSheetRoll('1d20' + signedBonus(saveBonus), 'Salvación de ' + String(stat.name || ''))}>🎲</button>
                       {:else}
                         <strong>—</strong>
                       {/if}
@@ -7918,13 +7940,13 @@ import './styles/character-portrait-picker.css';
               {/each}
             </div>
             <div class="quick-stats-row">
-            <div><span>Competencia</span><strong class="proficiency-bonus">{sheetValueByNames(sheet, ['Bonificador por competencia','Bonificador de competencia']) || '—'}</strong></div>
-            <div><span>Velocidad</span><strong>{sheetValueByNames(sheet, ['Speed']) || '—'}</strong></div>
-            <div><span>Dado de golpe</span><strong>{sheetValueByNames(sheet, ['Dados de golpe','Dado de golpe']) || '—'}</strong></div>
-            <div><span>Percepción pasiva</span><strong>{sheetValueByNames(sheet, ['Percepción pasiva']) || '—'}</strong></div>
-            <div class="hp-plaque"><span>Puntos de golpe</span><strong>{sheetValueByNames(sheet, ['Puntos de golpe actuales','PG actuales']) || '—'} / {sheetValueByNames(sheet, ['Puntos de golpe máximos','PG máximos']) || '—'}</strong></div>
-            <div><span>Clase de armadura</span><strong>{sheetValueByNames(sheet, ['Armor Class','CA']) || '—'}</strong></div>
-            <div><span>Iniciativa</span><strong>{sheetValueByNames(sheet, ['Initiative']) || '—'}</strong></div>
+            <div><span>Competencia</span><strong class="proficiency-bonus inline-edit-value" contenteditable={!webReadOnly && !demoPreview} role="textbox" spellcheck="false" on:blur={(e)=>editNamedSheetValue(['Bonificador por competencia','Bonificador de competencia'],e)}>{sheetValueByNames(sheet, ['Bonificador por competencia','Bonificador de competencia']) || '—'}</strong></div>
+            <div><span>Velocidad</span><strong class="inline-edit-value" contenteditable={!webReadOnly && !demoPreview} role="textbox" spellcheck="false" on:blur={(e)=>editNamedSheetValue(['Speed','Velocidad'],e)}>{sheetValueByNames(sheet, ['Speed','Velocidad']) || '—'}</strong></div>
+            <div><span>Dado de golpe</span><strong class="inline-edit-value" contenteditable={!webReadOnly && !demoPreview} role="textbox" spellcheck="false" on:blur={(e)=>editNamedSheetValue(['Dados de golpe','Dado de golpe'],e)}>{sheetValueByNames(sheet, ['Dados de golpe','Dado de golpe']) || '—'}</strong></div>
+            <div><span>Percepción pasiva</span><strong class="inline-edit-value" contenteditable={!webReadOnly && !demoPreview} role="textbox" spellcheck="false" on:blur={(e)=>editNamedSheetValue(['Percepción pasiva'],e)}>{sheetValueByNames(sheet, ['Percepción pasiva']) || '—'}</strong></div>
+            <div class="hp-plaque"><span>Puntos de golpe</span><strong><span class="inline-edit-value" contenteditable={!webReadOnly && !demoPreview} role="textbox" spellcheck="false" on:blur={(e)=>editNamedSheetValue(['Puntos de golpe actuales','PG actuales'],e)}>{sheetValueByNames(sheet, ['Puntos de golpe actuales','PG actuales']) || '—'}</span> / <span class="inline-edit-value" contenteditable={!webReadOnly && !demoPreview} role="textbox" spellcheck="false" on:blur={(e)=>editNamedSheetValue(['Puntos de golpe máximos','PG máximos'],e)}>{sheetValueByNames(sheet, ['Puntos de golpe máximos','PG máximos']) || '—'}</span></strong></div>
+            <div><span>Clase de armadura</span><strong class="inline-edit-value" contenteditable={!webReadOnly && !demoPreview} role="textbox" spellcheck="false" on:blur={(e)=>editNamedSheetValue(['Armor Class','CA'],e)}>{sheetValueByNames(sheet, ['Armor Class','CA']) || '—'}</strong></div>
+            <div><span>Iniciativa</span><strong class="inline-edit-value" contenteditable={!webReadOnly && !demoPreview} role="textbox" spellcheck="false" on:blur={(e)=>editNamedSheetValue(['Initiative','Iniciativa'],e)}>{sheetValueByNames(sheet, ['Initiative','Iniciativa']) || '—'}</strong></div>
             </div>
           </section>
 
@@ -7959,8 +7981,8 @@ import './styles/character-portrait-picker.css';
                         <div class="player-feature-list">
                           {#each playerFeatureGroups(sheet).traits as feature, i}
                             <details class="player-feature-card">
-                              <summary><span class="player-feature-name">{feature.name}</span><span class="player-feature-source">{feature.source}{#if feature.level} · Nivel {feature.level}{/if}</span></summary>
-                              {#if feature.description}<p>{feature.description}</p>{/if}
+                              <summary><span class="player-feature-name inline-edit-value" contenteditable={!webReadOnly && !demoPreview} role="textbox" spellcheck="false" on:blur={(e)=>editDisplayOverride('trait-name-'+i,e)}>{displayOverride('trait-name-'+i,feature.name)}</span><span class="player-feature-source">{feature.source}{#if feature.level} · Nivel {feature.level}{/if}</span></summary>
+                              {#if feature.description}<p class="inline-edit-value" contenteditable={!webReadOnly && !demoPreview} role="textbox" spellcheck="false" on:blur={(e)=>editDisplayOverride('trait-description-'+i,e)}>{displayOverride('trait-description-'+i,feature.description)}</p>{/if}
                             </details>
                           {/each}
                         </div>
@@ -7972,8 +7994,8 @@ import './styles/character-portrait-picker.css';
                         <div class="player-feature-list">
                           {#each playerFeatureGroups(sheet).feats as feat}
                             <details class="player-feature-card">
-                              <summary><span class="player-feature-name">{feat.name}</span><span class="player-feature-source">Dote</span></summary>
-                              <p>{feat.description}</p>
+                              <summary><span class="player-feature-name inline-edit-value" contenteditable={!webReadOnly && !demoPreview} role="textbox" spellcheck="false" on:blur={(e)=>editDisplayOverride('feat-name-'+feat.name,e)}>{displayOverride('feat-name-'+feat.name,feat.name)}</span><span class="player-feature-source">Dote</span></summary>
+                              <p class="inline-edit-value" contenteditable={!webReadOnly && !demoPreview} role="textbox" spellcheck="false" on:blur={(e)=>editDisplayOverride('feat-description-'+feat.name,e)}>{displayOverride('feat-description-'+feat.name,feat.description)}</p>
                             </details>
                           {/each}
                         </div>
@@ -8115,9 +8137,9 @@ import './styles/character-portrait-picker.css';
                   <section class="sheet-section player-spellcasting-summary">
                     <div class="sheet-section-title"><h3>Lanzamiento de conjuros</h3></div>
                     <div class="spellcasting-summary-grid">
-                      <div><span>Aptitud mágica</span><strong>{sheetValueByNames(sheet, ['Aptitud mágica']) || '—'}</strong></div>
-                      <div><span>CD de salvación</span><strong>{sheetValueByNames(sheet, ['CD de salvación']) || '—'}</strong></div>
-                       <div><span>Ataque de conjuro</span>{#if skillBonusNumber(sheetValueByNames(sheet, ['Ataque de conjuro'])) !== null}<button type="button" class="inline-roll proficient" title="Tirar 1d20{signedBonus(skillBonusNumber(sheetValueByNames(sheet, ['Ataque de conjuro'])) ?? 0)} en Dice+" on:click={() => sendSheetRoll('1d20' + signedBonus(skillBonusNumber(sheetValueByNames(sheet, ['Ataque de conjuro'])) ?? 0), 'Ataque de conjuro')}>{signedBonus(skillBonusNumber(sheetValueByNames(sheet, ['Ataque de conjuro'])) ?? 0)}</button>{:else}<strong>—</strong>{/if}</div>
+                      <div><span>Aptitud mágica</span><strong class="inline-edit-value" contenteditable={!webReadOnly && !demoPreview} role="textbox" spellcheck="false" on:blur={(e)=>editNamedSheetValue(['Aptitud mágica'],e)}>{sheetValueByNames(sheet, ['Aptitud mágica']) || '—'}</strong></div>
+                      <div><span>CD de salvación</span><strong class="inline-edit-value" contenteditable={!webReadOnly && !demoPreview} role="textbox" spellcheck="false" on:blur={(e)=>editNamedSheetValue(['CD de salvación'],e)}>{sheetValueByNames(sheet, ['CD de salvación']) || '—'}</strong></div>
+                       <div><span>Ataque de conjuro</span>{#if skillBonusNumber(sheetValueByNames(sheet, ['Ataque de conjuro'])) !== null}<span class="inline-edit-value" contenteditable={!webReadOnly && !demoPreview} role="textbox" spellcheck="false" on:blur={(e)=>editNamedSheetValue(['Ataque de conjuro'],e)}>{sheetValueByNames(sheet, ['Ataque de conjuro'])}</span><button type="button" class="inline-roll proficient" title="Tirar ataque de conjuro" on:click={() => sendSheetRoll('1d20' + signedBonus(skillBonusNumber(sheetValueByNames(sheet, ['Ataque de conjuro'])) ?? 0), 'Ataque de conjuro')}>🎲</button>{:else}<strong>—</strong>{/if}</div>
                       <div class="spell-slot-summary"><span>Espacios de conjuros</span>
                         <div class="spell-slot-tracker">
                           {#each Object.entries(SPELL_SLOT_TRACKER_COUNTS) as [level,maximum]}
@@ -8147,19 +8169,19 @@ import './styles/character-portrait-picker.css';
                           <article class="player-spell-card">
                             <details>
                               <summary>
-                                <span class="player-spell-name">{spell.name}</span>
+                                <span class="player-spell-name inline-edit-value" contenteditable={!webReadOnly && !demoPreview} role="textbox" spellcheck="false" on:blur={(e)=>editDisplayOverride('spell-name-'+spell.name,e)}>{displayOverride('spell-name-'+spell.name,spell.name)}</span>
                                 <span class="player-spell-level">{spell.level === 0 ? 'Truco' : 'Nivel ' + spell.level}</span>
                               </summary>
                               <div class="player-spell-description">
                                 <div class="spell-meta">
-                                  <p><strong>Escuela:</strong> {spell.school || '—'}</p>
-                                  <p><strong>Tiempo:</strong> {spell.castingTime || '—'}</p>
+                                  <p><strong>Escuela:</strong> <span class="inline-edit-value" contenteditable={!webReadOnly && !demoPreview} role="textbox" spellcheck="false" on:blur={(e)=>editDisplayOverride('spell-school-'+spell.name,e)}>{displayOverride('spell-school-'+spell.name,spell.school || '—')}</span></p>
+                                  <p><strong>Tiempo:</strong> <span class="inline-edit-value" contenteditable={!webReadOnly && !demoPreview} role="textbox" spellcheck="false" on:blur={(e)=>editDisplayOverride('spell-time-'+spell.name,e)}>{displayOverride('spell-time-'+spell.name,spell.castingTime || '—')}</span></p>
                                   <p><strong>Alcance:</strong> {spell.range || '—'}</p>
                                   <p><strong>Componentes:</strong> {spell.components || '—'}</p>
                                   <p><strong>Duración:</strong> {spell.duration || '—'}</p>
                                   {#if spell.special?.length}<p><strong>Especial:</strong> {spell.special.join(', ')}</p>{/if}
                                 </div>
-                                <p class="spell-description">{spell.description || 'Descripción no disponible.'}</p>
+                                <p class="spell-description inline-edit-value" contenteditable={!webReadOnly && !demoPreview} role="textbox" spellcheck="false" on:blur={(e)=>editDisplayOverride('spell-description-'+spell.name,e)}>{displayOverride('spell-description-'+spell.name,spell.description || 'Descripción no disponible.')}</p>
                               </div>
                             </details>
                             <div class="player-spell-card-actions"><div class="player-spell-checks">
