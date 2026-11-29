@@ -2665,8 +2665,10 @@ import { onMount } from 'svelte';
   function builderChoosePortrait(portrait:string) {
     builderData={...builderData,portrait};
     builderStepError='';
-    builderStep=1;
-    keepBuilderAtTop();
+    window.setTimeout(() => {
+      builderStep=1;
+      keepBuilderAtTop();
+    }, 1500);
   }
   function builderNext() {
     if(builderStep<11) {
