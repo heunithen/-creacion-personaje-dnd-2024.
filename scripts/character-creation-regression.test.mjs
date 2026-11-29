@@ -10,6 +10,7 @@ import {
 
 const app = fs.readFileSync('src/App.svelte', 'utf8');
 const styles = fs.readFileSync('src/styles/creator-and-sheet-polish.css', 'utf8');
+const appStyles = fs.readFileSync('src/app.css', 'utf8');
 function extractConstant(name) {
   const startMatch = new RegExp('const\\s+' + name + '(?:\\s*:[^=]+)?\\s*=\\s*([\\[{])').exec(app);
   assert.ok(startMatch, 'No se encontró la constante ' + name);
@@ -207,7 +208,7 @@ test('las competencias duplicadas siguen visibles, pero deshabilitadas en todas 
   assert.match(app, /builderSkillChoiceBlocked\(skill,'class'\)/);
   assert.match(app, /builderFeatChoiceBlocked\(BUILDER_BACKGROUND_DATA\[builderData\.background\]\.feat,'background'\)/);
   assert.match(app, /builderFeatChoiceBlocked\(builderData\.speciesExtraFeat,'species'\)/);
-  assert.ok(styles.includes('.builder-choice-blocked{opacity:.42;cursor:not-allowed}'));
+  assert.ok(appStyles.includes('.builder-choice-blocked{opacity:.42;cursor:not-allowed}'));
 });
 
 test('las herramientas de artesano incluyen las 17 categorías y las dotes no ofrecen competencias duplicadas', () => {
