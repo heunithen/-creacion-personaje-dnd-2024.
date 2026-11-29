@@ -172,6 +172,16 @@ test('las dotes del trasfondo bloquean competencias ya concedidas por la especie
   assert.match(helper, /source==='background'[\s\S]*?builderData\.speciesSkill[\s\S]*?builderData\.speciesFeatChoices/);
 });
 
+test('las competencias duplicadas siguen visibles, pero deshabilitadas en todas las elecciones', () => {
+  assert.match(app, /function builderAvailableSpeciesSkills\(\)\s*\{\s*return builderData\.species==='Elfo'\?ELF_BONUS_SKILLS:BUILDER_SKILL_OPTIONS;/);
+  assert.match(app, /option disabled=\{builderSkillChoiceBlocked\(skill,'species'\) && skill!==builderData\.speciesSkill\}/);
+  assert.match(app, /#each BUILDER_CLASS_SKILLS\[builderData\.className\]\.options as skill/);
+  assert.match(app, /builderSkillChoiceBlocked\(skill,'class'\)/);
+  assert.match(app, /builderFeatChoiceBlocked\(BUILDER_BACKGROUND_DATA\[builderData\.background\]\.feat,'background'\)/);
+  assert.match(app, /builderFeatChoiceBlocked\(builderData\.speciesExtraFeat,'species'\)/);
+  assert.ok(styles.includes('.builder-choice-blocked{opacity:.42;cursor:not-allowed}'));
+});
+
 test('las herramientas de artesano incluyen las 17 categorías y las dotes no ofrecen competencias duplicadas', () => {
   assert.equal(artisanTools.length,17);
   for (const tool of ['Suministros de alquimista','Suministros de cervecero','Suministros de calígrafo','Suministros de pintor','Útiles de cocinero']) assert.ok(artisanTools.includes(tool),tool+' debe estar disponible como herramienta de artesano');
