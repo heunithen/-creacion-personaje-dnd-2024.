@@ -402,3 +402,15 @@ test('al deseleccionar un conjuro del libro del Mago también se elimina de los 
   assert.match(toggle, /nextData\.selectedSpells=builderData\.selectedSpells\.filter\(value=>value!==choice\)/);
   assert.match(toggle, /if\(current\.length>=max\)\s*\{ checkbox\.checked=false; return; \}/);
 });
+
+
+test('el generador de nombres usa Cuename y elimina todas las listas locales antiguas', () => {
+  assert.doesNotMatch(app, /CHARACTER_NAME_POOLS|CHARACTER_SURNAME_POOLS/);
+  assert.match(app, /CUENAME_SPECIES_SEARCH/);
+  assert.match(app, /https:\/\/cuename\.com\/api\/search\?q=/);
+  assert.match(app, /https:\/\/cuename\.com\/api\/generate/);
+  assert.match(app, /generatorId:generator\.id,count:20,gender/);
+  assert.match(app, /nameGender === 'Hombre' \? 'male' : nameGender === 'Mujer' \? 'female' : 'neutral'/);
+  assert.match(app, /nameGenerating/);
+  assert.match(app, /Sugerencias generadas con <a href="https:\/\/cuename\.com\//);
+});
