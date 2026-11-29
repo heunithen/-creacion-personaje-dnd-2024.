@@ -41,14 +41,14 @@ test(' @phase3 descartar un borrador inicia una creación limpia', async ({ page
 test(' @phase3 el timeout cubre también una respuesta cuyo cuerpo no termina', async () => {
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async (_input, init) => {
-    let streamController: ReadableStreamDefaultController<Uint8Array>;
+    let streamController: ReadableStreamDefaultController<Uint8Array> | undefined;
     const body = new ReadableStream<Uint8Array>({
       start(controller) {
         streamController = controller;
         controller.enqueue(new TextEncoder().encode('{"partial":'));
       }
     });
-    init?.signal?.addEventListener('abort', () => streamController.error(new DOMException('Aborted', 'AbortError')));
+    init?.signal?.addEventListener('abort', () => streamController?.error(new DOMException('Aborted', 'AbortError')));
     return new Response(body, { status: 200, headers: { 'Content-Type': 'application/json' } });
   };
   try {
