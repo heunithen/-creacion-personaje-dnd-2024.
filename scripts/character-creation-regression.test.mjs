@@ -180,6 +180,11 @@ test('el trasfondo se selecciona desde toda la tarjeta y avanza tras 1,5 segundo
   assert.match(app, /builderMoveBackground\(1\)/);
 });
 
+test('volver al paso del trasfondo muestra de nuevo la tarjeta y resalta la selección', () => {
+  assert.match(app, /function builderGoToStep\(index:number\)[\s\S]*?if\(index===2\)\s*\{\s*builderBackgroundSetup=false;[\s\S]*?builderBackgroundSlideIndex=Math\.max\(0,BUILDER_BACKGROUNDS\.indexOf\(builderData\.background\)\)/);
+  assert.match(styles, /\.builder-background-flyer\.chosen\{[^}]*filter:brightness\(1\.16\)/);
+});
+
 test('las dotes sin elecciones no exigen tres competencias (por ejemplo, Atacante salvaje del Soldado)', () => {
   assert.match(app, /function builderValidFeatChoices\(feat:string, choices:string\[\], source:'background'\|'species'\)\s*\{\s*const options=builderFeatChoiceOptions\(feat\);\s*if\(options\.length===0\) return choices\.length===0;/);
   assert.match(app, /background: 'Soldado'/);
