@@ -6072,10 +6072,91 @@ import ITEMS from './items.json';
     const featOptions=String(getCharacterStat(target,'RASGOS Y DOTES','Opciones de dote')||'');
     const legacyOptions=rawFeatFields.join('; ').match(/opciones de dote(?: adicional)?:\s*([^;]+)/i)?.[1]||'';
     const optionText=featOptions && featOptions!=='—'?featOptions:legacyOptions;
+    const FEAT_DESCRIPTIONS:Record<string,string> = {
+      'afortunado':'Tienes puntos de suerte iguales a tu bonificador por competencia y los recuperas al terminar un descanso largo. Puedes gastar uno para obtener ventaja en una prueba con d20 o imponer desventaja a una tirada de ataque hecha contra ti.',
+      'alerta':'Añades tu bonificador por competencia a iniciativa. Después de tirar iniciativa, puedes intercambiar tu resultado con el de un aliado que acepte, siempre que ninguno esté incapacitado.',
+      'atacante salvaje':'Una vez por turno, cuando impactas con un arma, tira dos veces los dados de daño del arma y elige cuál de los resultados usar.',
+      'duro':'Cuando obtienes esta dote, tus puntos de golpe máximos aumentan en el doble de tu nivel de personaje. Cada vez que subes de nivel después, tus puntos de golpe máximos aumentan 2 puntos adicionales.',
+      'fabricante':'Obtienes competencia con tres herramientas de artesano a tu elección. Compras objetos no mágicos con un 20 % de descuento. Tras un descanso largo puedes fabricar un objeto de la lista asociada a tus herramientas; dura hasta que termines tu siguiente descanso largo.',
+      'habilidoso':'Elige cualquier combinación de tres habilidades o herramientas y obtén competencia en ellas. Puedes elegir esta dote más de una vez.',
+      'iniciado en la magia':'Elige la lista de conjuros de clérigo, druida o mago y una característica mágica (Inteligencia, Sabiduría o Carisma). Aprendes dos trucos y siempre tienes preparado un conjuro de nivel 1 de esa lista. Puedes lanzarlo una vez sin gastar espacio y recuperas ese uso tras un descanso largo; también puedes lanzarlo con tus espacios. Al subir de nivel puedes cambiar uno de los conjuros elegidos por otro del mismo nivel. Si repites la dote, debes escoger otra lista.',
+      'matón de taberna':'Tus ataques sin armas pueden causar 1d4 + Fuerza de daño contundente. Puedes repetir los unos en sus dados de daño, tienes competencia con armas improvisadas y, una vez por turno al impactar sin armas, puedes empujar al objetivo 1,5 m.',
+      'musico':'Obtienes competencia con tres instrumentos musicales. Al terminar un descanso corto o largo, puedes tocar para conceder Inspiración heroica a un número de aliados que te escuchen igual a tu bonificador por competencia.',
+      'sanador':'Con útiles de sanador puedes gastar un uso y, como acción, permitir que una criatura a 1,5 m gaste y tire un dado de golpe para recuperar el resultado más tu bonificador por competencia. Cuando tires dados para curar con un conjuro o con esta dote, puedes repetir cualquier resultado de 1, pero debes usar el nuevo resultado.',
+      'acechador':'Aumenta Destreza en 1. Obtienes visión ciega a 3 m, ventaja en Sigilo para esconderte durante el combate y, si fallas un ataque mientras estás escondido, no revelas tu ubicación.',
+      'actor':'Aumenta Carisma en 1. Tienes ventaja en Engaño o Interpretación para hacerte pasar por otra persona mientras llevas un disfraz. También puedes imitar voces y sonidos; quien sospeche puede detectar el engaño con Perspicacia.',
+      'apresador':'Aumenta Fuerza o Destreza en 1. Una vez por turno, al impactar sin armas puedes aplicar los efectos de golpear y agarrar. Tienes ventaja para atacar a criaturas que tengas agarradas y puedes moverlas sin coste adicional si no son mayores que tú.',
+      'atacante a la carga':'Aumenta Fuerza o Destreza en 1. Correr te da 3 m adicionales de movimiento. Si avanzas al menos 3 m en línea recta antes de impactar cuerpo a cuerpo, una vez por turno puedes añadir 1d8 al daño o empujar al objetivo hasta 3 m.',
+      'atleta':'Aumenta Fuerza o Destreza en 1. Obtienes velocidad trepando igual a tu velocidad, te levantas estando derribado gastando solo 1,5 m y puedes saltar con carrerilla tras moverte solo 1,5 m.',
+      'azote de magos':'Aumenta Fuerza o Destreza en 1. Las criaturas a las que dañes tienen desventaja para mantener la concentración. Una vez por descanso corto o largo puedes convertir en éxito una salvación fallida de Inteligencia, Sabiduría o Carisma.',
+      'centinela':'Aumenta Fuerza o Destreza en 1. Puedes hacer un ataque de oportunidad cuando una criatura cercana se desengancha o ataca a alguien que no seas tú. Si impactas con ese ataque, su velocidad queda en 0 durante el resto del turno.',
+      'chef':'Aumenta Constitución o Sabiduría en 1 y obtienes competencia con útiles de cocinero. Durante un descanso corto preparas comida que mejora la curación de quienes gasten dados de golpe. También preparas tentempiés que conceden puntos de golpe temporales.',
+      'combatiente con dos armas':'Aumenta Fuerza o Destreza en 1. Mejora el combate con armas ligeras: puedes realizar un ataque adicional con otra arma como acción adicional y desenvainar o envainar dos armas a la vez.',
+      'combatiente montado':'Aumenta Fuerza, Destreza o Sabiduría en 1. Mientras montas, tienes ventaja contra enemigos pequeños respecto a tu montura; esta mejora sus salvaciones de Destreza para evitar daño y puedes recibir en su lugar un ataque que la impactaría.',
+      'duelista defensivo':'Aumenta Destreza en 1. Si empuñas un arma sutil y recibes un ataque cuerpo a cuerpo, puedes usar tu reacción para sumar tu bonificador por competencia a la CA contra ataques cuerpo a cuerpo hasta el comienzo de tu siguiente turno.',
+      'entrenamiento con armas marciales':'Aumenta Fuerza o Destreza en 1 y obtienes competencia con armas marciales.',
+      'envenenador':'Aumenta Destreza o Inteligencia en 1. Tus ataques con daño de veneno ignoran resistencia. Obtienes competencia con útiles de envenenador y puedes fabricar dosis de veneno que dañan y envenenan si el objetivo falla una salvación de Constitución.',
+      'experto en ballestas':'Aumenta Destreza en 1. Ignoras la recarga de las ballestas, puedes cargarlas incluso con las manos ocupadas y no sufres desventaja por enemigos adyacentes. También mejoras el ataque adicional con ballesta ligera.',
+      'experto en habilidades':'Aumenta una característica en 1, obtienes competencia en una habilidad y pericia en otra habilidad en la que ya seas competente.',
+      'influencia feerica':'Aumenta Inteligencia, Sabiduría o Carisma en 1. Aprendes un conjuro de nivel 1 de adivinación o encantamiento y también Paso brumoso; siempre los tienes preparados y puedes lanzar cada uno una vez sin gastar espacio por descanso largo.',
+      'influencia sombria':'Aumenta Inteligencia, Sabiduría o Carisma en 1. Aprendes un conjuro de nivel 1 de ilusión o nigromancia y también Invisibilidad; siempre los tienes preparados y puedes lanzar cada uno una vez sin gastar espacio por descanso largo.',
+      'lanzador en combate':'Aumenta Inteligencia, Sabiduría o Carisma en 1. Tienes ventaja para mantener la concentración, puedes lanzar un conjuro de acción como reacción cuando alguien provoca un ataque de oportunidad y puedes ejecutar componentes somáticos con las manos ocupadas.',
+      'lanzador preciso':'Aumenta Inteligencia, Sabiduría o Carisma en 1. Tus ataques de conjuro ignoran cobertura media y tres cuartos, no sufren desventaja por enemigos adyacentes y puedes ampliar 18 m el alcance de un conjuro que requiera ataque.',
+      'lanzador ritual':'Aumenta Inteligencia, Sabiduría o Carisma en 1. Elige conjuros rituales de nivel 1 iguales a tu bonificador por competencia y mantenlos preparados. Puedes lanzar uno de ellos con su tiempo normal sin gastar espacio una vez por descanso largo.',
+      'lider inspirador':'Aumenta Sabiduría o Carisma en 1. Tras un descanso corto o largo, inspira hasta seis aliados que te escuchen a 9 m; cada uno obtiene puntos de golpe temporales iguales a tu nivel más el modificador de la característica aumentada.',
+      'ligeramente acorazado':'Aumenta Fuerza o Destreza en 1 y obtienes entrenamiento con armaduras ligeras y escudos.',
+      'maestro de armas':'Aumenta Fuerza o Destreza en 1. Obtienes la propiedad de maestría con un tipo de arma sencilla o marcial en la que seas competente; puedes cambiar el arma elegida tras un descanso largo.',
+      'maestro en armaduras medias':'Aumenta Fuerza o Destreza en 1. Si tu Destreza es 16 o más y llevas armadura media, puedes sumar hasta +3 de Destreza a tu CA en lugar de +2.',
+      'maestro en armaduras pesadas':'Aumenta Constitución o Fuerza en 1. Mientras llevas armadura pesada, reduces el daño contundente, cortante y perforante que recibes de cada ataque en una cantidad igual a tu bonificador por competencia.',
+      'maestro en armas de asta':'Aumenta Fuerza o Destreza en 1. Tras atacar con bastón, lanza o arma pesada de gran alcance puedes golpear con el extremo opuesto como acción adicional; también puedes reaccionar atacando a quien entre en tu alcance.',
+      'maestro en armas pesadas':'Aumenta Fuerza en 1. Al impactar con un arma pesada puedes añadir daño igual a tu bonificador por competencia. Tras un crítico cuerpo a cuerpo o reducir a un enemigo a 0 PG, puedes hacer otro ataque como acción adicional.',
+      'maestro en escudos':'Aumenta Fuerza en 1. Tras impactar cuerpo a cuerpo puedes golpear con el escudo y empujar o derribar al objetivo. También puedes usar tu reacción para no recibir daño al superar una salvación de Destreza que normalmente reduciría el daño a la mitad, si llevas escudo.',
+      'mejora de caracteristica':'Aumenta una característica en 2 o dos características distintas en 1 cada una, sin superar 20. Puedes elegir esta dote más de una vez.',
+      'mente aguda':'Aumenta Inteligencia en 1. Elige Conocimiento arcano, Historia, Investigación, Naturaleza o Religión: obtienes competencia o pericia si ya eras competente. Puedes realizar la acción Estudiar como acción adicional.',
+      'moderadamente acorazado':'Aumenta Fuerza o Destreza en 1 y obtienes entrenamiento con armaduras medias.',
+      'muy acorazado':'Aumenta Constitución o Fuerza en 1 y obtienes entrenamiento con armaduras pesadas.',
+      'observador':'Aumenta Inteligencia o Sabiduría en 1. Obtienes competencia o pericia en Investigación, Percepción o Perspicacia, a tu elección, y puedes Buscar como acción adicional.',
+      'perforador':'Aumenta Fuerza o Destreza en 1. Una vez por turno, al impactar con daño perforante puedes repetir un dado de daño. Tus críticos perforantes añaden otro dado de daño.',
+      'rebanador':'Aumenta Fuerza o Destreza en 1. Una vez por turno, al impactar con daño cortante reduces 3 m la velocidad del objetivo. Tus críticos cortantes le imponen desventaja en sus ataques hasta tu siguiente turno.',
+      'resiliente':'Aumenta en 1 una característica cuya salvación no domines y obtienes competencia en las tiradas de salvación de esa característica.',
+      'resistente':'Aumenta Constitución en 1. Tienes ventaja en salvaciones contra muerte y puedes gastar un dado de golpe como acción adicional para recuperar sus puntos de golpe.',
+      'telepatico':'Aumenta Inteligencia, Sabiduría o Carisma en 1. Puedes comunicarte mentalmente con criaturas que veas a 18 m si comparten idioma contigo. También puedes lanzar Detectar pensamientos una vez por descanso largo sin espacio ni componentes.',
+      'telequinetico':'Aumenta Inteligencia, Sabiduría o Carisma en 1. Aprendes Mano de mago, que puedes lanzar sin componentes verbales ni somáticos y hacer invisible. Como acción adicional puedes intentar mover 1,5 m a una criatura visible a 9 m con una salvación de Fuerza.',
+      'tirador de primera':'Aumenta Destreza en 1. Tus ataques a distancia ignoran cobertura media y tres cuartos, no sufren desventaja por enemigos adyacentes y no sufren desventaja por atacar al alcance largo.',
+      'triturador':'Aumenta Fuerza o Constitución en 1. Una vez por turno, al impactar con daño contundente puedes desplazar al objetivo 1,5 m. Tus críticos contundentes conceden ventaja a los ataques contra ese objetivo hasta tu siguiente turno.',
+      'veloz':'Aumenta Destreza o Constitución en 1 y tu velocidad en 3 m. Al correr ignoras el coste adicional del terreno difícil y los ataques de oportunidad contra ti tienen desventaja.',
+      'versado en un elemento':'Aumenta Inteligencia, Sabiduría o Carisma en 1. Elige ácido, frío, fuego, relámpago o trueno: tus conjuros ignoran la resistencia a ese daño y puedes tratar los unos de sus dados de daño como doses. Puedes repetir la dote eligiendo otro tipo.',
+      'don de la fortaleza':'Aumenta una característica en 1 (máximo 30), tus PG máximos en 40 y, una vez por turno, cuando recuperas PG puedes recuperar además PG adicionales iguales a tu modificador por Constitución.',
+      'don de la habilidad':'Aumenta una característica en 1 (máximo 30). Obtienes competencia en todas las habilidades y pericia en una habilidad en la que aún no la tengas.',
+      'don de la pericia en combate':'Aumenta una característica en 1 (máximo 30). Cuando fallas una tirada de ataque, puedes convertirla en impacto; después debes esperar hasta el comienzo de tu siguiente turno para volver a usarlo.',
+      'don de la recuperacion':'Aumenta una característica en 1 (máximo 30). Una vez por descanso largo, cuando fueras a quedar en 0 PG puedes quedarte en 1 y recuperar la mitad de tus PG máximos. Además tienes una reserva de 10d10 que puedes gastar como acción adicional para curarte; se recupera con descanso largo.',
+      'don de la resistencia a energias':'Aumenta una característica en 1 (máximo 30). Elige dos tipos de daño entre ácido, frío, fuego, necrótico, psíquico, radiante, relámpago, trueno y veneno; obtienes resistencia a ambos y puedes cambiar la elección tras un descanso largo. Como reacción puedes devolver ese tipo de daño a otra criatura.',
+      'don de la velocidad':'Aumenta una característica en 1 (máximo 30). Tu velocidad aumenta 9 m y puedes Destrabarte como acción adicional, terminando también cualquier estado de agarrado que te afecte.',
+      'don de la vision verdadera':'Aumenta una característica en 1 (máximo 30) y obtienes visión verdadera hasta 18 m.',
+      'don del ataque imparable':'Aumenta Fuerza o Destreza en 1 (máximo 30). Tu daño contundente, cortante y perforante ignora resistencias; al obtener un 20 en un ataque, añades daño del mismo tipo igual a la característica aumentada.',
+      'don del destino':'Aumenta una característica en 1 (máximo 30). Cuando tú u otra criatura a 18 m supera o falla una prueba con d20, puedes sumar o restar 2d4 al resultado. Se recupera al tirar iniciativa o terminar un descanso corto o largo.',
+      'don del espiritu de la noche':'Aumenta una característica en 1 (máximo 30). En penumbra u oscuridad puedes volverte invisible como acción adicional hasta que realices una acción, acción adicional o reacción. En esas condiciones tienes resistencia a todo daño salvo psíquico y radiante.',
+      'don del recuerdo de conjuros':'Aumenta Inteligencia, Sabiduría o Carisma en 1 (máximo 30). Cuando lanzas un conjuro con espacio de nivel 1 a 4, tira 1d4: si coincide con el nivel del espacio, no lo gastas.',
+      'don del viaje dimensional':'Aumenta una característica en 1 (máximo 30). Después de realizar la acción Atacar o Magia, puedes teletransportarte hasta 9 m a un espacio desocupado que puedas ver.',
+      'combate con armas a dos manos':'Cuando atacas cuerpo a cuerpo con un arma que empuñas con ambas manos y tenga propiedad a dos manos o versátil, puedes tratar los resultados 1 o 2 de sus dados de daño como 3.',
+      'combate con armas arrojadizas':'Cuando impactas a distancia con un arma arrojadiza, añades +2 al daño.',
+      'combate con dos armas':'Cuando haces el ataque adicional por usar un arma ligera, puedes añadir tu modificador de característica al daño si todavía no lo sumas.',
+      'combate sin armas':'Tus ataques sin armas causan 1d6 + Fuerza de daño contundente (1d8 si no empuñas armas ni escudo). Además, al inicio de tu turno causas 1d4 de daño contundente a una criatura que tengas agarrada.',
+      'defensa':'Mientras lleves armadura ligera, media o pesada, obtienes +1 a la Clase de Armadura.',
+      'duelo':'Mientras empuñas un arma cuerpo a cuerpo en una mano y no tienes otra arma, obtienes +2 al daño con ella.',
+      'intercepcion':'Cuando una criatura cercana que puedas ver impacta a otra, puedes usar tu reacción para reducir el daño en 1d10 + tu bonificador por competencia. Debes llevar escudo o empuñar un arma sencilla o marcial.',
+      'lucha a ciegas':'Obtienes visión ciega hasta 3 m.',
+      'proteccion':'Cuando una criatura que puedas ver ataca a un objetivo cercano que no seas tú, puedes usar tu reacción y el escudo para imponer desventaja a esa tirada de ataque.'
+    };
+    const featDescription = (name:string) => {
+      const key=normalizeLevelText(name);
+      const entry=Object.entries(FEAT_DESCRIPTIONS).find(([feat])=>normalizeLevelText(feat)===key);
+      return entry?.[1] || 'Descripción pendiente de incorporar para esta dote: '+name+'.';
+    };
     const feats = [...new Map(featNames.filter(name=>name && !/^[-—]+$/.test(name)).map(name=>{
       const option=optionText.split(';').map(value=>value.trim()).find(value=>normalizeLevelText(value).startsWith(normalizeLevelText(name)+':'));
       const details=option?option.slice(option.indexOf(':')+1).trim():'';
-      return [normalizeLevelText(name),{name,description:['Dote obtenida por el personaje.',details?'Elecciones registradas: '+details:''].filter(Boolean).join(' '),source:'Dote'}];
+      return [normalizeLevelText(name),{name,description:[featDescription(name),details?'Elecciones registradas: '+details:''].filter(Boolean).join(' '),source:'Dote'}];
     })).values()];
     const unique = (items:any[]) => items.filter((item,index,list)=>list.findIndex(other=>normalizeLevelText(other.name)===normalizeLevelText(item.name))===index);
     return { traits:unique([...classFeatures,...speciesFeatures]), feats };
