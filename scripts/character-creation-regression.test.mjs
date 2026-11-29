@@ -424,8 +424,8 @@ test('generador de características: cubre los 16 trasfondos 2024 y respeta los 
     for (const alignment of Object.keys(ALIGNMENT_TAGS)) {
       const result = getBackgroundCharacteristics(background, alignment, () => 0);
       assert.ok(result, background + ' / ' + alignment + ': no se generaron características');
-      assert.equal(result.personality.split('\\n').length, 2);
-      assert.ok(result.personality.split('\\n')[0] !== result.personality.split('\\n')[1]);
+      assert.equal(result.personality.split('\n').length, 2);
+      assert.ok(result.personality.split('\n')[0] !== result.personality.split('\n')[1]);
       assert.ok(result.ideals);
       assert.ok(result.bonds);
       assert.ok(result.flaws);
