@@ -218,5 +218,5 @@
 
 .builder-background-flyer{cursor:pointer;transition:border-color .18s ease,background-color .18s ease,box-shadow .18s ease}
 .builder-background-flyer:hover,.builder-background-flyer:focus-visible{border-color:rgba(212,173,85,.85);box-shadow:0 0 0 2px rgba(212,173,85,.12)}
-.builder-background-flyer.chosen{border-color:#d4ad55;background:rgba(212,173,85,.08);box-shadow:0 0 0 2px rgba(212,173,85,.12)}
+.builder-background-flyer.chosen{border-color:#f5d783;background:linear-gradient(135deg,rgba(245,215,131,.3),rgba(212,173,85,.2));box-shadow:0 0 0 2px rgba(245,215,131,.42),0 0 24px rgba(245,215,131,.3),inset 0 0 24px rgba(255,235,175,.12);filter:brightness(1.16)}
 .builder-background-flyer:focus-visible{outline:2px solid #f5d783;outline-offset:3px}
