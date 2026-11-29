@@ -49,18 +49,16 @@ jobs:
             await page.locator('.builder-background-title').waitFor();
             await page.screenshot({ path: `${out}/${suffix}-03-trasfondo.png`, fullPage: true });
             const backgroundTitle = page.locator('.builder-background-title');
-            for (let i = 0; i < 16 && (await backgroundTitle.innerText()) !== 'Animador'; i++) {
+            for (let i = 0; i < 16 && (await backgroundTitle.innerText()) !== 'Charlatán'; i++) {
               await page.getByRole('button', { name: 'Trasfondo siguiente' }).click();
             }
-            await page.screenshot({ path: `${out}/${suffix}-03-trasfondo-animador.png`, fullPage: true });
+            await page.screenshot({ path: `${out}/${suffix}-03-trasfondo-charlatan.png`, fullPage: true });
             await page.locator('.builder-background-select-action').click();
             await next.click();
             await page.getByRole('heading', { name: '03.1. Elecciones del trasfondo' }).waitFor();
             await page.screenshot({ path: `${out}/${suffix}-03b-elecciones-trasfondo.png`, fullPage: true });
             const backgroundChoices = page.locator('.builder-choice-wrapper').filter({ hasText: 'Opciones de la dote del trasfondo' }).first().locator('input[type="checkbox"]');
             for (let i = 0; i < Math.min(3, await backgroundChoices.count()); i++) await backgroundChoices.nth(i).check({ force: true });
-            const tool = page.getByLabel('Competencia con herramienta del trasfondo');
-            if (await tool.count()) await tool.selectOption({ index: 1 });
             await next.click();
             await page.locator('.builder-species-title-row h4').waitFor();
             await page.screenshot({ path: `${out}/${suffix}-04-especie.png`, fullPage: true });
