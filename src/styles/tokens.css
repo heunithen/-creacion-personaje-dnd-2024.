@@ -1,5 +1,4 @@
-/* Tokens visuales compartidos de la aplicación.
-   Los valores reflejan la paleta efectiva que tenía la cascada antes de la extracción. */
+/* Tokens visuales compartidos. Los alias antiguos se mantienen para los módulos existentes. */
 :root {
   color-scheme: dark;
   font-family: Inter, system-ui, sans-serif;
@@ -7,38 +6,51 @@
   background: #0b171d;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
-  --paper: #13262e;
-  --paper-deep: #1b2a33;
-  --ink: #ffffff;
-  --ink-soft: #b5bec3;
-  --rule: #3a4a52;
-  --red: #3fb8b8;
-  --gold: #5fe6e0;
-  --gm-bg: #0b171d;
-  --gm-panel: #13262e;
-  --gm-card: #1b2a33;
-  --gm-border: #3a6870;
-  --gm-text: #fff;
-  --gm-muted: #b5bec3;
-  --gm-accent: #5fe6e0;
+
+  /* Paleta semántica */
+  --color-background: #0b171d;
+  --color-surface: #13262e;
+  --color-surface-raised: #1b2a33;
+  --color-text: #ffffff;
+  --color-text-muted: #b5bec3;
+  --color-text-subtle: #8e9aa1;
+  --color-border: #3a4a52;
+  --color-border-accent: #3a6870;
+  --color-accent: #5fe6e0;
+  --color-accent-strong: #3fb8b8;
+
+  /* Alias heredados */
+  --paper: var(--color-surface);
+  --paper-deep: var(--color-surface-raised);
+  --ink: var(--color-text);
+  --ink-soft: var(--color-text-muted);
+  --rule: var(--color-border);
+  --red: var(--color-accent-strong);
+  --gold: var(--color-accent);
+  --gm-bg: var(--color-background);
+  --gm-panel: var(--color-surface);
+  --gm-card: var(--color-surface-raised);
+  --gm-border: var(--color-border-accent);
+  --gm-text: var(--color-text);
+  --gm-muted: var(--color-text-muted);
+  --gm-accent: var(--color-accent);
   --gm-font-size: 14px;
   --gm-heading-size: 18px;
   --gm-panel-padding: 12px;
   --gm-panel-gap: 10px;
   --gm-radius: 8px;
-  color-scheme: dark;
-  --ocean: #3fb8b8;
-  --slate: #3fb8b8;
-  --aqua: #5fe6e0;
-  --aqua-mid: #3fb8b8;
-  --text-main: #ffffff;
-  --text-secondary: #b5bec3;
-  --text-muted: #8e9aa1;
-  --ocean-0: #0b171d;
+  --ocean: var(--color-accent-strong);
+  --slate: var(--color-accent-strong);
+  --aqua: var(--color-accent);
+  --aqua-mid: var(--color-accent-strong);
+  --text-main: var(--color-text);
+  --text-secondary: var(--color-text-muted);
+  --text-muted: var(--color-text-subtle);
+  --ocean-0: var(--color-background);
   --ocean-1: #0f1e26;
-  --ocean-2: #13262e;
-  --slate-1: #1b2a33;
+  --ocean-2: var(--color-surface);
+  --slate-1: var(--color-surface-raised);
   --slate-2: #22333d;
-  --line: #3a4a52;
-  --line-soft: #3fb8b8;
+  --line: var(--color-border);
+  --line-soft: var(--color-accent-strong);
 }
