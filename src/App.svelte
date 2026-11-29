@@ -6928,16 +6928,17 @@ import ITEMS from './items.json';
   }
 
   onMount(() => {
-    const builderSelectObserver = new MutationObserver(() => requestAnimationFrame(() => enhanceBuilderSelects()));
-    const observeBuilderSelects = () => {
-      const panel=document.querySelector('.builder-panel');
-      if(panel && !panel.hasAttribute('data-select-observer')) {
-        panel.setAttribute('data-select-observer','true');
-        builderSelectObserver.observe(panel,{childList:true,subtree:true,attributes:true,attributeFilter:['disabled']});
-      }
-      enhanceBuilderSelects();
-    };
-    observeBuilderSelects();
+    const builderSelectObserver = new MutationObserver(records => {
+      const relevant=records.some(record => {
+        const target=record.target instanceof Element ? record.target : record.target.parentElement;
+        return Boolean(target?.closest('.builder-panel')) || Array.from(record.addedNodes).some(node =>
+          node instanceof Element && (node.matches('.builder-panel') || Boolean(node.closest('.builder-panel')) || Boolean(node.querySelector('.builder-panel')))
+        );
+      });
+      if(relevant) requestAnimationFrame(() => enhanceBuilderSelects());
+    });
+    builderSelectObserver.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['disabled']});
+    enhanceBuilderSelects();
     void migrateBundledPortraitsToSupabase().catch(error=>console.error('No se pudo completar la migración de retratos cuadrados',error));
     void loadCommunityPortraits().catch(error => console.error('No se pudo cargar la biblioteca comunitaria', error));
     try {
