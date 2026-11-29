@@ -15,6 +15,7 @@
   import { expandEncounterForCombat } from './encounterRules.mjs';
 import { onMount } from 'svelte';
 import { fetchWithTimeout } from './fetchWithTimeout';
+import { createRetryScheduler } from './retryScheduler';
   import OBR from '@owlbear-rodeo/sdk';
   
   import { GithubCharacterStorage, type GithubConfig, type GithubCharacterRecord } from './githubCharacterStorage';
@@ -85,8 +86,8 @@ import { fetchWithTimeout } from './fetchWithTimeout';
   let supabasePlayerId = '';
   let supabasePlayerName = '';
   let masterViewingEntry: RoomEntry | null = null;
-  let supabaseSaveTimer: ReturnType<typeof setTimeout> | undefined;
   let supabaseSaving = false;
+  const autoSyncRetry = createRetryScheduler(() => { void flushAutoSync(); });
   let webReadOnly = false;
   let webCreateMode = false;
   let fileInput: HTMLInputElement;
@@ -3664,15 +3665,14 @@ import ITEMS from './items.json';
   function scheduleAutoSync() {
     if (!sheet || webReadOnly) return;
     syncPending = true;
-    if (supabaseSaveTimer) clearTimeout(supabaseSaveTimer);
-    supabaseSaveTimer = setTimeout(() => { void flushAutoSync(); }, 450);
+    autoSyncRetry.schedule(450);
   }
 
   async function flushAutoSync() {
     if (!sheet) return;
+    autoSyncRetry.clear();
     if (supabaseSaving) {
-      if (supabaseSaveTimer) clearTimeout(supabaseSaveTimer);
-      supabaseSaveTimer = setTimeout(() => { void flushAutoSync(); }, 500);
+      autoSyncRetry.schedule(500);
       return;
     }
     supabaseSaving = true;
@@ -3680,15 +3680,13 @@ import ITEMS from './items.json';
       const snapshot = JSON.parse(JSON.stringify(sheet)) as RawSheet;
       await saveCharacterToSupabase(snapshot);
       syncPending = JSON.stringify(sheet) !== JSON.stringify(snapshot);
-      if (syncPending) supabaseSaveTimer = setTimeout(() => { void flushAutoSync(); }, 350);
+      if (syncPending) autoSyncRetry.schedule(350);
     } catch (error) {
       syncStatus = 'No se pudieron sincronizar los cambios. Se conservarán en esta sesión y se volverá a intentar automáticamente: ' + (error instanceof Error ? error.message : String(error));
       syncPending = true;
     } finally {
       supabaseSaving = false;
-      if (syncPending && !supabaseSaveTimer) {
-        supabaseSaveTimer = setTimeout(() => { void flushAutoSync(); }, 5000);
-      }
+      if (syncPending && !autoSyncRetry.isPending()) autoSyncRetry.schedule(5000);
     }
   }
 
