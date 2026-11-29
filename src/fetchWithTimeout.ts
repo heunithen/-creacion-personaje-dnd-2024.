@@ -12,7 +12,17 @@ export async function fetchWithTimeout(
 
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    return await fetch(input, { ...init, signal: controller.signal });
+    const response = await fetch(input, { ...init, signal: controller.signal });
+    // Keep the deadline active while the response body is downloaded too.
+    // Returning the original streaming Response would clear the timer before
+    // callers invoke json(), text(), or arrayBuffer().
+    const body = response.body ? await response.text() : null;
+    const bodylessStatus = [204, 205, 304].includes(response.status);
+    return new Response(bodylessStatus ? null : body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers: response.headers
+    });
   } catch (error) {
     if (controller.signal.aborted && !externalSignal?.aborted) {
       throw new Error(`La solicitud superó el límite de ${Math.ceil(timeoutMs / 1000)} segundos.`);
