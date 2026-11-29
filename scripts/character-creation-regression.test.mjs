@@ -164,6 +164,14 @@ test('matriz exhaustiva de 1.920 combinaciones clase × trasfondo × especie', (
   assert.equal(tested,1920);
 });
 
+test('las dotes del trasfondo bloquean competencias ya concedidas por la especie y su dote', () => {
+  const helperStart = app.indexOf('function builderFeatChoiceBlocked(');
+  const helperEnd = app.indexOf('function builderAvailableSpeciesSkills()', helperStart);
+  assert.ok(helperStart >= 0 && helperEnd > helperStart, 'No se encontró el filtro común de competencias');
+  const helper = app.slice(helperStart, helperEnd);
+  assert.match(helper, /source==='background'[\s\S]*?builderData\.speciesSkill[\s\S]*?builderData\.speciesFeatChoices/);
+});
+
 test('las herramientas de artesano incluyen las 17 categorías y las dotes no ofrecen competencias duplicadas', () => {
   assert.equal(artisanTools.length,17);
   for (const tool of ['Suministros de alquimista','Suministros de cervecero','Suministros de calígrafo','Suministros de pintor','Útiles de cocinero']) assert.ok(artisanTools.includes(tool),tool+' debe estar disponible como herramienta de artesano');
