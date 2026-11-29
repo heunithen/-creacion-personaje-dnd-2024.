@@ -2656,6 +2656,18 @@ import { onMount } from 'svelte';
   function keepBuilderAtTop() {
     requestAnimationFrame(() => document.querySelector('.builder-panel')?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
   }
+  function builderGoToStep(index:number) {
+    if(index<0 || index>=builderStep) return;
+    builderStep=index;
+    builderStepError='';
+    keepBuilderAtTop();
+  }
+  function builderChoosePortrait(portrait:string) {
+    builderData={...builderData,portrait};
+    builderStepError='';
+    builderStep=1;
+    keepBuilderAtTop();
+  }
   function builderNext() {
     if(builderStep<11) {
       if(builderStep===1) {
@@ -7443,9 +7455,9 @@ import './styles/character-portrait-picker.css';
             <div class="builder-progress"><span style="width:{((builderStep+1)/12)*100}%"></span></div>
             <nav class="builder-step-track" aria-label="Progreso de creación">
               {#each ['Concepto','Clase','Trasfondo','Especie','Características','Aumentos','Competencias','Gear','Magia','Languages','Detalles','Revisión'] as stage, index}
-                <span class:current={index === builderStep} class:complete={index < builderStep} class:valid-complete={builderStepIsComplete(index)} aria-current={index === builderStep ? 'step' : undefined}>
+                <button type="button" class="builder-step-nav" class:current={index === builderStep} class:complete={index < builderStep} class:valid-complete={builderStepIsComplete(index)} aria-current={index === builderStep ? 'step' : undefined} aria-label={'Ir al paso '+(index+1)+': '+stage} disabled={index>=builderStep} on:click={()=>builderGoToStep(index)} style="appearance:none;background:transparent;border:0;color:inherit;font:inherit;padding:0;min-width:0;cursor:{index<builderStep?'pointer':'default'};opacity:{index>builderStep?'.55':'1'}">
                   <b>{index + 1}</b><small>{stage}</small>
-                </span>
+                </button>
               {/each}
             </nav>
             {#if builderStep===0}
@@ -7460,7 +7472,7 @@ import './styles/character-portrait-picker.css';
                 {#if portraitLoading}<p class="muted">Cargando retratos…</p>{/if}
                 <div class="builder-portrait-grid" aria-label="Galería de retratos">
                   {#each [...new Set([...communityPortraits, ...BUILDER_PORTRAITS])] as portrait}
-                    <button type="button" class="builder-portrait-option" class:selected={builderData.portrait===portrait} class:dimmed={Boolean(builderData.portrait && builderData.portrait!==portrait)} aria-label="Elegir retrato {portrait.split('/').pop()}" aria-pressed={builderData.portrait===portrait} on:click={()=>builderData={...builderData,portrait}}>
+                    <button type="button" class="builder-portrait-option" class:selected={builderData.portrait===portrait} class:dimmed={Boolean(builderData.portrait && builderData.portrait!==portrait)} aria-label="Elegir retrato {portrait.split('/').pop()}" aria-pressed={builderData.portrait===portrait} on:click={()=>builderChoosePortrait(portrait)}>
                       <img src={portrait} alt="" loading="lazy" />
                     </button>
                   {/each}
@@ -7846,8 +7858,7 @@ import './styles/character-portrait-picker.css';
             {/if}
             {#if builderStepError}<p class="builder-step-error" role="alert">{builderStepError}</p>{/if}
             <div class="builder-actions">
-              {#if builderStep>0}<button class="secondary" on:click={builderBack}>Anterior</button>{/if}
-              {#if builderStep<11}<button class="primary" on:click={builderNext}>Siguiente</button>{:else}<button type="button" class="primary" on:click={finishBuilder}>Guardar cambios y abrir ficha</button>{/if}
+              {#if builderStep>0 && builderStep<11}<button class="primary" on:click={builderNext}>Siguiente</button>{:else if builderStep===11}<button type="button" class="primary" on:click={finishBuilder}>Guardar cambios y abrir ficha</button>{/if}
             </div>
           {:else}
 <div class="section-heading"><h3>Personaje generado</h3><span class="count">Nivel 1</span></div>
