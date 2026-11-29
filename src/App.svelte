@@ -1948,6 +1948,14 @@ import { onMount } from 'svelte';
     builderData.wizardSpellbook = [];
     builderData.classEquipmentChoice = 'A';
   }
+  function builderChooseClass(className:string) {
+    builderSelectClass(className);
+    window.setTimeout(() => {
+      builderStep=2;
+      builderStepError='';
+      keepBuilderAtTop();
+    }, 1500);
+  }
   const BUILDER_SPECIES = ['Aasimar','Dracónido','Enano','Elfo','Gnomo','Goliat','Mediano','Humano','Orco','Tiefling'];
   const BUILDER_BACKGROUNDS = ['Acólito','Animador','Artesano','Campesino','Charlatán','Comerciante','Criminal','Ermitaño','Erudito','Escriba','Guardia','Guía','Marinero','Noble','Soldado','Vagabundo'];
   const BUILDER_BACKGROUND_GUIDANCE: Record<string,string> = {
@@ -7497,13 +7505,14 @@ import './styles/character-portrait-picker.css';
                     <span>Salvaciones: {BUILDER_SAVES[builderDisplayedClass]}</span>
                     <span>Dado de golpe: d{BUILDER_HIT_DIE[builderDisplayedClass]}</span>
                   </div>
-                  <button type="button" class:chosen={builderClassChosen && builderData.className===builderDisplayedClass} class="builder-class-select" on:click={()=>builderSelectClass(builderDisplayedClass)}>'SELECCIONAR'</button>
                 </div>
                 <div class="builder-class-content">
                   <aside class="builder-class-learn">
-                    <div class="builder-class-emblem-frame">
-                      <img class="builder-class-emblem" src={'/-creacion-personaje-dnd-2024./images/character-creation/classes/individual/class-emblem-'+BUILDER_CLASS_EMBLEMS[builderDisplayedClass]+'.webp'} alt={'Emblema de '+builderDisplayedClass} />
-                    </div>
+                    <button type="button" class="builder-class-emblem-button" class:chosen={builderClassChosen && builderData.className===builderDisplayedClass} on:click={()=>builderChooseClass(builderDisplayedClass)} aria-label={'Elegir la clase '+builderDisplayedClass}>
+                      <span class="builder-class-emblem-frame">
+                        <img class="builder-class-emblem" src={'/-creacion-personaje-dnd-2024./images/character-creation/classes/individual/class-emblem-'+BUILDER_CLASS_EMBLEMS[builderDisplayedClass]+'.webp'} alt="" />
+                      </span>
+                    </button>
                     <span>CONOCE LA CLASE</span>
                     <h5>Acerca del {builderDisplayedClass}</h5>
                     <p class="builder-class-flyer-description">{BUILDER_CLASS_GUIDANCE[builderDisplayedClass]}</p>
@@ -7860,7 +7869,7 @@ import './styles/character-portrait-picker.css';
             {/if}
             {#if builderStepError}<p class="builder-step-error" role="alert">{builderStepError}</p>{/if}
             <div class="builder-actions">
-              {#if builderStep>0 && builderStep<11}<button class="primary" on:click={builderNext}>Siguiente</button>{:else if builderStep===11}<button type="button" class="primary" on:click={finishBuilder}>Guardar cambios y abrir ficha</button>{/if}
+              {#if builderStep>0 && builderStep<11 && builderStep!==1}<button class="primary" on:click={builderNext}>Siguiente</button>{:else if builderStep===11}<button type="button" class="primary" on:click={finishBuilder}>Guardar cambios y abrir ficha</button>{/if}
             </div>
           {:else}
 <div class="section-heading"><h3>Personaje generado</h3><span class="count">Nivel 1</span></div>
