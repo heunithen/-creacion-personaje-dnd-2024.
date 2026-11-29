@@ -215,3 +215,8 @@
   .builder-class-emblem-button:hover .builder-class-emblem,.builder-class-emblem-button:focus-visible .builder-class-emblem{transform:scale(1.09);filter:brightness(1.2) drop-shadow(0 0 8px rgba(212,173,85,.45))}
   .builder-class-emblem-button.chosen{border-color:#d4ad55;background:rgba(212,173,85,.12)}
   .builder-class-emblem-button:focus-visible{outline:2px solid #f5d783;outline-offset:3px}
+
+.builder-background-flyer{cursor:pointer;transition:border-color .18s ease,background-color .18s ease,box-shadow .18s ease}
+.builder-background-flyer:hover,.builder-background-flyer:focus-visible{border-color:rgba(212,173,85,.85);box-shadow:0 0 0 2px rgba(212,173,85,.12)}
+.builder-background-flyer.chosen{border-color:#d4ad55;background:rgba(212,173,85,.08);box-shadow:0 0 0 2px rgba(212,173,85,.12)}
+.builder-background-flyer:focus-visible{outline:2px solid #f5d783;outline-offset:3px}
