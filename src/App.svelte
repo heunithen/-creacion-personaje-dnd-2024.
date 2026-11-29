@@ -1359,294 +1359,81 @@ import { onMount } from 'svelte';
     speciesMagicCantrips: string[]; speciesMagicSpell: string; speciesFeatMagicAbility: string; skills: string; tools: string; equipment: string; traits: string; spells: string; notes: string;
   };
 
-  // Listas originales inspiradas en las tradiciones onomásticas de cada especie.
-  // El Manual del Jugador 2024 no incluye tablas oficiales de nombres.
-  const CHARACTER_NAME_POOLS: Record<string, Record<string, string[]>> = {
-  "Aasimar": {
-    "Hombre": [
-      "Aurelian",
-      "Cael",
-      "Elyon",
-      "Ithriel",
-      "Lucan",
-      "Seraphel"
-    ],
-    "Mujer": [
-      "Aurelia",
-      "Celestine",
-      "Elaria",
-      "Ilyana",
-      "Liora",
-      "Seraphine"
-    ],
-    "Otro": [
-      "Auren",
-      "Caelis",
-      "Elyris",
-      "Iriel",
-      "Lumen",
-      "Solari"
-    ]
-  },
-  "Dracónido": {
-    "Hombre": [
-      "Arjhan",
-      "Balasar",
-      "Kriv",
-      "Rhazien",
-      "Torinn",
-      "Verth"
-    ],
-    "Mujer": [
-      "Akra",
-      "Biri",
-      "Daar",
-      "Kava",
-      "Mishann",
-      "Sora"
-    ],
-    "Otro": [
-      "Arix",
-      "Keth",
-      "Riven",
-      "Sszar",
-      "Vaerix",
-      "Zyr"
-    ]
-  },
-  "Enano": {
-    "Hombre": [
-      "Balin",
-      "Dain",
-      "Eberk",
-      "Fargrim",
-      "Harbek",
-      "Tordek"
-    ],
-    "Mujer": [
-      "Amber",
-      "Diesa",
-      "Eldeth",
-      "Gunnloda",
-      "Kathra",
-      "Vistra"
-    ],
-    "Otro": [
-      "Bryn",
-      "Durna",
-      "Kelda",
-      "Orin",
-      "Runa",
-      "Thrain"
-    ]
-  },
-  "Elfo": {
-    "Hombre": [
-      "Aelar",
-      "Erevan",
-      "Galinndan",
-      "Hadarai",
-      "Immeral",
-      "Theren"
-    ],
-    "Mujer": [
-      "Adrie",
-      "Althaea",
-      "Anastrianna",
-      "Leshanna",
-      "Quelenna",
-      "Shava"
-    ],
-    "Otro": [
-      "Aeris",
-      "Eirian",
-      "Lethar",
-      "Nim",
-      "Sael",
-      "Vaelis"
-    ]
-  },
-  "Gnomo": {
-    "Hombre": [
-      "Alston",
-      "Boddynock",
-      "Fonkin",
-      "Gimble",
-      "Namfoodle",
-      "Zook"
-    ],
-    "Mujer": [
-      "Bimpnottin",
-      "Caramip",
-      "Duvamil",
-      "Loopmottin",
-      "Nissa",
-      "Roywyn"
-    ],
-    "Otro": [
-      "Bree",
-      "Dimble",
-      "Nackle",
-      "Pip",
-      "Quill",
-      "Wizzle"
-    ]
-  },
-  "Goliat": {
-    "Hombre": [
-      "Aukan",
-      "Eglath",
-      "Gae-Al",
-      "Ilikan",
-      "Kavaki",
-      "Thalai"
-    ],
-    "Mujer": [
-      "Araki",
-      "Bera",
-      "Golka",
-      "Ira",
-      "Keothi",
-      "Manath"
-    ],
-    "Otro": [
-      "Asha",
-      "Eryx",
-      "Kori",
-      "Maka",
-      "Rokan",
-      "Tala"
-    ]
-  },
-  "Mediano": {
-    "Hombre": [
-      "Alton",
-      "Beau",
-      "Cade",
-      "Eldon",
-      "Garret",
-      "Milo"
-    ],
-    "Mujer": [
-      "Andry",
-      "Bree",
-      "Callie",
-      "Kithri",
-      "Lidda",
-      "Rosie"
-    ],
-    "Otro": [
-      "Ash",
-      "Bramble",
-      "Merry",
-      "Perrin",
-      "Reed",
-      "Tumble"
-    ]
-  },
-  "Humano": {
-    "Hombre": [
-      "Aldric",
-      "Darian",
-      "Edric",
-      "Gareth",
-      "Jonas",
-      "Tomas"
-    ],
-    "Mujer": [
-      "Alda",
-      "Elena",
-      "Isabel",
-      "Mara",
-      "Sofia",
-      "Talia"
-    ],
-    "Otro": [
-      "Ari",
-      "Ciel",
-      "Morgan",
-      "Noa",
-      "Ren",
-      "Sasha"
-    ]
-  },
-  "Orco": {
-    "Hombre": [
-      "Drog",
-      "Grommash",
-      "Korg",
-      "Mauhur",
-      "Thokk",
-      "Urzog"
-    ],
-    "Mujer": [
-      "Baggi",
-      "Eri",
-      "Grisha",
-      "Myev",
-      "Neega",
-      "Ovak"
-    ],
-    "Otro": [
-      "Ashnak",
-      "Gor",
-      "Krag",
-      "Ruk",
-      "Sharn",
-      "Zog"
-    ]
-  },
-  "Tiefling": {
-    "Hombre": [
-      "Akmenos",
-      "Damaks",
-      "Kairon",
-      "Morthos",
-      "Therai",
-      "Zariel"
-    ],
-    "Mujer": [
-      "Akta",
-      "Bryseis",
-      "Criella",
-      "Lerissa",
-      "Makaria",
-      "Nemeia"
-    ],
-    "Otro": [
-      "Astar",
-      "Ixis",
-      "Keryx",
-      "Nym",
-      "Riven",
-      "Zareth"
-    ]
-  }
-};
-  const CHARACTER_SURNAME_POOLS: Record<string, string[]> = {
-    'Aasimar':['Luzdel Alba','Valorian','Estrella Serena','Dorado','Celestia','Auroriel','Solmere','Brilloclaro'],
-    'Dracónido':['Kepeshkmollik','Verthisathurgiesh','Daardendrian','Clethtinthiallor','Norixius','Fenkenkabradon','Xorlarin','Thraek'],
-    'Enano':['Barbabronce','Yunqueferro','Cascopétreo','Martillorojo','Cervezaoscura','Forjafirme','Piedrahonda','Escudomontaña'],
-    'Elfo':['Lunargenta','Hojalba','Sombraclara','Vientoceleste','Ríoestelar','Susurrohoja','Danzaluna','Cantosilente'],
-    'Gnomo':['Cobrechispa','Engranaviva','Tornillín','Chisporroteo','Burbujeante','Piedrarrisa','Remache','Truenopequeño'],
-    'Goliat':['Hombrode Piedra','Cumbre Alta','Hielo Errante','Trueno Lejano','Roca Quebrada','Nube Roja','Pico Solitario','Paso del Gigante'],
-    'Mediano':['Buenbarril','Tejedor','Verdevalle','Mantequilla','Mimbre','Cosechador','Piesligeros','Bolsón'],
-    'Humano':['Valdemar','Montenegro','Del Robledal','Ríos','Vargas','De la Vega','Salvatierra','Albornoz'],
-    'Orco':['Puñohierro','Colmillo Roto','Sangre de Guerra','Hacha Negra','Tronamontes','Cicatriz Roja','Rompehuesos','Lobo Gris'],
-    'Tiefling':['Noctis','Azariel','Vesper','Mordaine','Sable','Duskryn','Malveaux','Ravencroft']
+  // Los nombres se obtienen de Cuename; no se mantienen listas locales.
+  const CUENAME_SPECIES_SEARCH: Record<string,string[]> = {
+    'Aasimar':['aasimar','celestial'],
+    'Dracónido':['dragonborn','draconic'],
+    'Enano':['dwarf'],
+    'Elfo':['elf'],
+    'Gnomo':['gnome'],
+    'Goliat':['goliath','giant'],
+    'Mediano':['halfling'],
+    'Humano':['human'],
+    'Orco':['orc'],
+    'Tiefling':['tiefling','demon']
   };
   let nameGender = 'Hombre';
   let lastGeneratedName = '';
   let nameSuggestionGenerated = false;
-  function generateCharacterName() {
-    const options = CHARACTER_NAME_POOLS[builderData.species]?.[nameGender] || CHARACTER_NAME_POOLS['Humano'][nameGender];
-    const surnames = CHARACTER_SURNAME_POOLS[builderData.species] || CHARACTER_SURNAME_POOLS['Humano'];
-    const firstName = options[Math.floor(Math.random() * options.length)];
-    const surname = surnames[Math.floor(Math.random() * surnames.length)];
-    const name = firstName + ' ' + surname;
-    builderData.name = name;
-    lastGeneratedName = name;
-    nameSuggestionGenerated = true;
+  let nameGenerating = false;
+  let nameGenerationRequest = 0;
+  async function generateCharacterName() {
+    if (nameGenerating) return;
+    const request = ++nameGenerationRequest;
+    const species = builderData.species;
+    const gender = nameGender === 'Hombre' ? 'male' : nameGender === 'Mujer' ? 'female' : 'neutral';
+    nameGenerating = true;
+    try {
+      const terms = CUENAME_SPECIES_SEARCH[species] || ['fantasy'];
+      let generator: any = null;
+      for (const term of terms) {
+        const searchResponse = await fetch('https://cuename.com/api/search?q=' + encodeURIComponent(term));
+        if (!searchResponse.ok) continue;
+        const searchData = await searchResponse.json();
+        const results = Array.isArray(searchData.results) ? searchData.results : [];
+        const normalizedTerm = term.toLowerCase();
+        generator = results
+          .filter((item:any) => item && item.id && !/surname|family name|last name/i.test(String(item.name || '') + ' ' + String(item.description || '')))
+          .map((item:any) => {
+            const label = String(item.name || '').toLowerCase();
+            const description = String(item.description || '').toLowerCase();
+            const exact = label.includes(normalizedTerm) ? 100 : 0;
+            const category = /fantasy|folklore/i.test(String(item.category || '')) ? 10 : 0;
+            const character = /name|character|race/i.test(label + ' ' + description) ? 5 : 0;
+            return {item,score:exact+category+character};
+          })
+          .filter((entry:any) => entry.score >= 15)
+          .sort((a:any,b:any) => b.score-a.score)[0]?.item || null;
+        if (generator) break;
+      }
+      if (!generator) {
+        const searchResponse = await fetch('https://cuename.com/api/search?q=fantasy');
+        if (!searchResponse.ok) throw new Error('No se pudo consultar el catálogo de nombres.');
+        const searchData = await searchResponse.json();
+        const results = Array.isArray(searchData.results) ? searchData.results : [];
+        generator = results.find((item:any) => item?.id && /fantasy.*name|name.*fantasy/i.test(String(item.name || '')) && !/surname|family|last name/i.test(String(item.name || ''))) || results.find((item:any) => item?.id);
+      }
+      if (!generator?.id) throw new Error('No hay un generador disponible para esta especie.');
+      const generatedResponse = await fetch('https://cuename.com/api/generate', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({generatorId:generator.id,count:20,gender})
+      });
+      if (!generatedResponse.ok) throw new Error('El servicio de nombres no respondió correctamente.');
+      const generatedData = await generatedResponse.json();
+      const names = Array.isArray(generatedData.names) ? generatedData.names.map((entry:any) => typeof entry === 'string' ? entry : entry?.name).filter((value:any) => typeof value === 'string' && value.trim()) : [];
+      if (!names.length) throw new Error('El generador no devolvió nombres.');
+      if (request !== nameGenerationRequest || species !== builderData.species) return;
+      const name = names[Math.floor(Math.random() * names.length)].trim();
+      builderData.name = name;
+      lastGeneratedName = name;
+      nameSuggestionGenerated = true;
+      notice = '';
+    } catch (error) {
+      if (request === nameGenerationRequest) notice = 'No se pudo generar un nombre. Puedes escribirlo manualmente o intentarlo de nuevo.';
+    } finally {
+      if (request === nameGenerationRequest) nameGenerating = false;
+    }
   }
   let builderStep = 0;
   let builderClassSlideIndex = 0;
@@ -7742,9 +7529,9 @@ import './styles/character-portrait-picker.css';
                 <label>Nombre del personaje<input bind:value={builderData.name} placeholder="Escribe el nombre de tu aventurero" /></label>
                 <div class="name-generator-controls">
                   <label>Estilo de nombre<select bind:value={nameGender}><option value="Hombre">Masculino</option><option value="Mujer">Femenino</option><option value="Otro">Neutro</option></select></label>
-                  <button class="secondary name-generator-button" type="button" on:click={generateCharacterName}>Generar sugerencia</button>
+                  <button class="secondary name-generator-button" type="button" disabled={nameGenerating} on:click={generateCharacterName}>{nameGenerating ? 'Generando…' : 'Generar sugerencia'}</button>
                 </div>
-                <p class="hint">El nombre se define aquí y se conserva durante toda la creación.</p>
+                <p class="hint">El nombre se define aquí y se conserva durante toda la creación. Sugerencias generadas con <a href="https://cuename.com/" target="_blank" rel="noreferrer">Cuename</a>.</p>
               </div>
               {#if BUILDER_SPECIES_CHOICES[builderData.species].length > 0}
                 <div class="builder-lineage-picker">
