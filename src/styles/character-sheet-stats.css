@@ -62,3 +62,18 @@
   .nautical-quick-stats>.quick-stats-row>div>span,
   .nautical-quick-stats>.quick-stats-row>div>strong{display:block;width:100%;text-align:center}
   .nautical-skills .sheet-stat .skill-number{font-size:1.25rem!important;font-weight:800!important;line-height:1.2!important;text-align:center!important;justify-self:center}
+
+
+/* Edición directa de valores: conserva la tipografía y la geometría de la ficha. */
+.character-sheet .inline-edit-value{
+  display:inline-block;min-width:1.2em;max-width:100%;padding:0!important;margin:0;
+  border:0!important;border-radius:0!important;outline:0;background:transparent!important;
+  color:inherit!important;box-shadow:none!important;font:inherit!important;line-height:inherit!important;
+  vertical-align:baseline;cursor:text;overflow-wrap:anywhere;
+}
+.character-sheet .inline-edit-value:focus{outline:1px dotted #5fe6e0!important;outline-offset:3px;background:rgba(95,230,224,.08)!important}
+.character-sheet .skill-number{display:flex;align-items:center;justify-content:flex-end;gap:.3rem}
+.character-sheet .skill-number .inline-edit-value{font-size:1.12rem!important;font-weight:800!important;text-align:right}
+.character-sheet .skills-section .stat-label{font-size:.88rem!important;line-height:1.35!important}
+.character-sheet .skill-column-labels{font-size:.72rem!important}
+.character-sheet .skill-number .inline-roll{flex:0 0 auto}
