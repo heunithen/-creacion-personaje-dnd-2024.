@@ -7,6 +7,7 @@ import {
   isOriginFeatDistinct, isSpeciesSkillAllowed, isValidAbilityIncreases,
   isValidUniqueSelection, selectDistinctChoices
 } from '../src/builderRules.mjs';
+import { getBackgroundCharacteristics, BACKGROUND_TABLE, ALIGNMENT_TAGS } from '../src/backgroundCharacteristics.mjs';
 
 const app = fs.readFileSync('src/App.svelte', 'utf8');
 const styles = fs.readFileSync('src/styles/creator-and-sheet-polish.css', 'utf8');
@@ -413,4 +414,40 @@ test('el generador de nombres usa Cuename y elimina todas las listas locales ant
   assert.match(app, /nameGender === 'Hombre' \? 'male' : nameGender === 'Mujer' \? 'female' : 'neutral'/);
   assert.match(app, /nameGenerating/);
   assert.match(app, /Sugerencias generadas con <a href="https:\/\/cuename\.com\//);
+});
+
+
+test('generador de características: cubre los 16 trasfondos 2024 y respeta los ideales del alineamiento', () => {
+  const names = ['Acólito','Animador','Artesano','Campesino','Charlatán','Comerciante','Criminal','Ermitaño','Erudito','Escriba','Guardia','Guía','Marinero','Noble','Soldado','Vagabundo'];
+  assert.equal(Object.keys(BACKGROUND_TABLE).length, 16);
+  for (const background of names) {
+    for (const alignment of Object.keys(ALIGNMENT_TAGS)) {
+      const result = getBackgroundCharacteristics(background, alignment, () => 0);
+      assert.ok(result, background + ' / ' + alignment + ': no se generaron características');
+      assert.equal(result.personality.split('\\n').length, 2);
+      assert.ok(result.personality.split('\\n')[0] !== result.personality.split('\\n')[1]);
+      assert.ok(result.ideals);
+      assert.ok(result.bonds);
+      assert.ok(result.flaws);
+    }
+  }
+  const criminalNeutral = getBackgroundCharacteristics('Criminal','Neutral',() => 0.99);
+  assert.equal(criminalNeutral.ideals, 'Supervivencia');
+  const criminalGood = getBackgroundCharacteristics('Criminal','Neutral bueno',() => 0.99);
+  assert.equal(criminalGood.ideals, 'Redención');
+});
+
+test('generador de características: usa el trasfondo y el alineamiento actuales sin sobrescribir campos por sí solo', () => {
+  assert.equal(getBackgroundCharacteristics('Trasfondo inexistente','Neutral'), null);
+  assert.equal(getBackgroundCharacteristics('Criminal','Alineamiento inexistente'), null);
+  const first = getBackgroundCharacteristics('Criminal','Neutral',() => 0);
+  const second = getBackgroundCharacteristics('Noble','Neutral',() => 0);
+  assert.notEqual(first.bonds, second.bonds);
+  assert.match(app, /function builderGenerateBackgroundCharacteristics\(\)/);
+  assert.match(app, /on:click=\{builderGenerateBackgroundCharacteristics\}/);
+  assert.match(app, /builderData\.personality = generated\.personality/);
+  assert.match(app, /bind:value=\{builderData\.personality\}/);
+  assert.match(app, /bind:value=\{builderData\.ideals\}/);
+  assert.match(app, /bind:value=\{builderData\.bonds\}/);
+  assert.match(app, /bind:value=\{builderData\.flaws\}/);
 });
