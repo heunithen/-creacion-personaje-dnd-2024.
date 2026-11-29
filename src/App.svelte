@@ -6881,64 +6881,7 @@ import ITEMS from './items.json';
     notice = 'Personaje eliminado de la base de datos de la sala.';
   }
 
-  function enhanceBuilderSelects(root:ParentNode=document) {
-    root.querySelectorAll<HTMLSelectElement>('.builder-panel select').forEach(select => {
-      const options=Array.from(select.options).filter(option => option.value !== '' || option.textContent?.trim());
-      const signature=options.map(option=>[option.value,option.textContent,option.disabled].join('|')).join('::');
-      let wrapper=select.nextElementSibling as HTMLElement|null;
-      if(!wrapper?.classList.contains('builder-select-options')) {
-        wrapper=document.createElement('div');
-        wrapper.className='builder-select-options';
-        wrapper.setAttribute('role','group');
-        select.insertAdjacentElement('afterend',wrapper);
-      }
-      if(wrapper.dataset.signature===signature) {
-        wrapper.querySelectorAll<HTMLButtonElement>('button').forEach(button=>{
-          button.classList.toggle('is-selected',button.dataset.value===select.value);
-          button.setAttribute('aria-pressed',String(button.dataset.value===select.value));
-        });
-        return;
-      }
-      wrapper.dataset.signature=signature;
-      wrapper.replaceChildren();
-      options.forEach(option=>{
-        if(option.value==='') return;
-        const button=document.createElement('button');
-        button.type='button';
-        button.className='builder-select-option';
-        button.textContent=option.textContent?.trim()||option.value;
-        button.dataset.value=option.value;
-        button.disabled=option.disabled;
-        button.classList.toggle('is-selected',option.value===select.value);
-        button.setAttribute('aria-pressed',String(option.value===select.value));
-        button.addEventListener('click',()=>{
-          select.value=option.value;
-          select.dispatchEvent(new Event('input',{bubbles:true}));
-          select.dispatchEvent(new Event('change',{bubbles:true}));
-          wrapper?.querySelectorAll<HTMLButtonElement>('button').forEach(item=>{
-            const active=item.dataset.value===select.value;
-            item.classList.toggle('is-selected',active);
-            item.setAttribute('aria-pressed',String(active));
-          });
-        });
-        wrapper?.append(button);
-      });
-      select.classList.add('builder-select-native-hidden');
-    });
-  }
-
   onMount(() => {
-    const builderSelectObserver = new MutationObserver(records => {
-      const relevant=records.some(record => {
-        const target=record.target instanceof Element ? record.target : record.target.parentElement;
-        return Boolean(target?.closest('.builder-panel')) || Array.from(record.addedNodes).some(node =>
-          node instanceof Element && (node.matches('.builder-panel') || Boolean(node.closest('.builder-panel')) || Boolean(node.querySelector('.builder-panel')))
-        );
-      });
-      if(relevant) requestAnimationFrame(() => enhanceBuilderSelects());
-    });
-    builderSelectObserver.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['disabled']});
-    enhanceBuilderSelects();
     void migrateBundledPortraitsToSupabase().catch(error=>console.error('No se pudo completar la migración de retratos cuadrados',error));
     void loadCommunityPortraits().catch(error => console.error('No se pudo cargar la biblioteca comunitaria', error));
     try {
