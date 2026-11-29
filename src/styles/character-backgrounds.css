@@ -19,3 +19,38 @@
   .builder-background-equipment-section{margin-top:auto;margin-bottom:0;padding-bottom:0;border-bottom:0}
   .builder-background-counter{color:#d7b65e;font:600 .58rem system-ui,sans-serif}
   @media(max-width:620px){.builder-background-flyer{min-height:650px;padding:1.35rem 1rem}.builder-background-content{grid-template-columns:1fr;gap:1rem}.builder-background-learn{margin-top:0;padding:.85rem}.builder-background-ability-chips{padding-left:0}.builder-background-title-row h4{font-size:2.1rem}.builder-background-info-section{margin-bottom:.45rem;padding-bottom:.5rem}.builder-background-info-section h5{font-size:.98rem}.builder-background-info-section strong{font-size:.78rem}}
+
+ 
+/* Fase 2: ficha de trasfondo adaptable y navegación táctil. */
+@media(max-width:620px){
+  .builder-background-flyer{
+    min-height:0;
+    height:auto;
+  }
+  .builder-background-title-row{
+    grid-template-columns:44px minmax(0,1fr) 44px;
+    gap:.4rem;
+  }
+  .builder-background-title-row .builder-class-arrow{
+    width:44px;
+    height:44px;
+    min-width:44px;
+    min-height:44px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    touch-action:manipulation;
+  }
+  .builder-background-title-row .builder-class-arrow:focus-visible{
+    outline:2px solid #f5d783;
+    outline-offset:2px;
+    box-shadow:0 0 0 3px rgba(245,215,131,.2);
+    position:relative;
+    z-index:2;
+  }
+  .builder-background-topline{
+    flex-wrap:wrap;
+    gap:.35rem .75rem;
+    line-height:1.4;
+  }
+}
