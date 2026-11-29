@@ -18,6 +18,7 @@ import { onMount } from 'svelte';
   
   import { GithubCharacterStorage, type GithubConfig, type GithubCharacterRecord } from './githubCharacterStorage';
   import { ELF_BONUS_SKILLS, getAllowedWeaponMasteries, getStandardArrayAssignments, isOriginFeatDistinct, isSpeciesSkillAllowed, isValidAbilityIncreases, isValidUniqueSelection } from './builderRules.mjs';
+  import { getBackgroundCharacteristics } from './backgroundCharacteristics.mjs';
 
   const KEY = 'com.heunithen.dnd2024-character-builder/character';
   const CHANNEL = 'com.heunithen.dnd2024-character-builder/character-sync';
@@ -1670,6 +1671,14 @@ import { onMount } from 'svelte';
   }
   function builderChooseBackgroundCard() {
     builderChooseBackground(BUILDER_BACKGROUNDS[builderBackgroundSlideIndex]);
+  }
+  function builderGenerateBackgroundCharacteristics() {
+    const generated = getBackgroundCharacteristics(builderData.background, builderData.alignment);
+    if (!generated) return;
+    builderData.personality = generated.personality;
+    builderData.ideals = generated.ideals;
+    builderData.bonds = generated.bonds;
+    builderData.flaws = generated.flaws;
   }
   function builderMoveSpecies(direction:number) {
     builderSpeciesSlideIndex = (builderSpeciesSlideIndex + direction + BUILDER_SPECIES.length) % BUILDER_SPECIES.length;
@@ -7706,7 +7715,8 @@ import './styles/character-portrait-picker.css';
               <label>Edad<input bind:value={builderData.age} placeholder="Edad" /></label>
               <label>Altura<input bind:value={builderData.height} placeholder="Altura" /></label>
               <label>Apariencia<textarea bind:value={builderData.appearance} placeholder="Describe su apariencia" rows="2"></textarea></label>
-              <label>Personalidad<textarea bind:value={builderData.personality} placeholder="Rasgos de personalidad" rows="2"></textarea></label>
+              <div class="builder-actions"><button type="button" class="secondary" on:click={builderGenerateBackgroundCharacteristics}>Generar características de trasfondo</button></div>
+              <label>Personalidad<textarea bind:value={builderData.personality} placeholder="Dos rasgos de personalidad, uno por línea" rows="3"></textarea></label>
               <label>Ideales<textarea bind:value={builderData.ideals} placeholder="Ideales" rows="2"></textarea></label>
               <label>Vínculos<textarea bind:value={builderData.bonds} placeholder="Vínculos" rows="2"></textarea></label>
               <label>Defectos<textarea bind:value={builderData.flaws} placeholder="Defectos" rows="2"></textarea></label>
