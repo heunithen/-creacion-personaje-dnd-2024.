@@ -2723,6 +2723,10 @@ import { onMount } from 'svelte';
   }
   function builderGoToStep(index:number) {
     if(index<0 || index>=builderStep) return;
+    if(index===2) {
+      builderBackgroundSetup=false;
+      if(builderBackgroundChosen) builderBackgroundSlideIndex=Math.max(0,BUILDER_BACKGROUNDS.indexOf(builderData.background));
+    }
     builderStep=index;
     builderStepError='';
     keepBuilderAtTop();
