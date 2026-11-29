@@ -2149,7 +2149,7 @@ import { onMount } from 'svelte';
     'Pícaro':{equipmentA:'Armadura de cuero, 2 dagas, espada corta, arco corto, 20 flechas, aljaba, herramientas de ladrón, paquete de ladrón y 8 po.',equipmentB:'100 po.',features:'Ataque furtivo (1d6); Jerga de ladrones y otro idioma; Maestría con armas (2 tipos); Pericia en 2 habilidades competentes.',tool:'Herramientas de ladrón.',weaponCount:2,cantrips:0,spells:0,slots:0,spellbook:0,specialLabel:'',specialOptions:[]}
   };
   const BUILDER_MUSICAL_INSTRUMENTS = ['Chirimía','Cuerno','Dulcémele','Flauta','Flauta de pan','Gaita','Laúd','Lira','Tambor','Viola'];
-  const BUILDER_ARTISAN_TOOLS = ['Herramientas de albañil','Herramientas de alfarero','Herramientas de carpintero','Herramientas de cartógrafo','Herramientas de curtidor','Herramientas de ebanista','Herramientas de herrero','Herramientas de joyero','Herramientas de manitas','Herramientas de soplador de vidrio','Herramientas de tejedor','Herramientas de zapatero'];
+  const BUILDER_ARTISAN_TOOLS = ['Herramientas de albañil','Herramientas de alfarero','Herramientas de carpintero','Herramientas de cartógrafo','Herramientas de curtidor','Herramientas de ebanista','Herramientas de herrero','Herramientas de joyero','Herramientas de manitas','Herramientas de soplador de vidrio','Herramientas de tejedor','Herramientas de zapatero','Suministros de alquimista','Suministros de cervecero','Suministros de calígrafo','Suministros de pintor','Útiles de cocinero'];
   const BUILDER_LANGUAGES = ['Abisal','Celestial','Dracónico','Druídico','Elfo','Enano','Gigante','Gnomo','Goblin','Habla de las profundidades','Infernal','Infracomún','Jerga de ladrones','Lenguaje de signos común','Mediano','Orco','Primordial','Silvano'];
   const BUILDER_RANGER_FEY_GIFTS = ['Unas mariposas ilusorias revolotean a tu alrededor mientras haces un descanso corto o largo.','Te brotan flores en el pelo cada amanecer.','Emanas un ligero olor a canela, lavanda, nuez moscada u otra hierba o especia agradable.','Tu sombra baila cuando nadie la mira directamente.','De tu cabeza brotan cuernos o astas.','Tu piel y tu cabello cambian de color cada amanecer.'];
   const BUILDER_RANGER_BEAST_PROFILES: Record<string,string> = {
@@ -2280,23 +2280,41 @@ import { onMount } from 'svelte';
     return [...new Set((SPELLS as any[]).filter(spell=>spell.level===level && spell.classes?.some((name:string)=>normalizeLevelText(name)==='brujo')).map(spell=>spell.name))].sort((a,b)=>a.localeCompare(b,'es'));
   }
   const BUILDER_GAMING_SETS = ['Ajedrez dragón','Apuesta de los tres dragones','Dados','Naipes'];
-  const BUILDER_FEAT_TOOL_OPTIONS = [...BUILDER_ARTISAN_TOOLS,...BUILDER_MUSICAL_INSTRUMENTS,...BUILDER_GAMING_SETS,'Suministros de alquimista','Suministros de calígrafo','Suministros de cervecero','Suministros de pintor','Útiles de cocinero','Herramientas de ladrón','Herramientas de navegante','Útiles de envenenador','Útiles de herborista','Útiles para disfrazarse','Útiles para falsificar'];
+  const BUILDER_FEAT_TOOL_OPTIONS = [...new Set([...BUILDER_ARTISAN_TOOLS,...BUILDER_MUSICAL_INSTRUMENTS,...BUILDER_GAMING_SETS,'Herramientas de ladrón','Herramientas de navegante','Útiles de envenenador','Útiles de herborista','Útiles para disfrazarse','Útiles para falsificar'])];
   function builderFeatChoiceOptions(feat:string) {
     if (feat === 'Habilidoso') return [...BUILDER_SKILL_OPTIONS,...BUILDER_FEAT_TOOL_OPTIONS];
     if (feat === 'Fabricante') return BUILDER_ARTISAN_TOOLS;
     if (feat === 'Músico') return BUILDER_MUSICAL_INSTRUMENTS;
     return [];
   }
-  function builderAvailableFeatChoices(feat:string, source:'background'|'species') {
+  function builderFeatChoiceBlocked(feat:string, source:'background'|'species') {
     const background=BUILDER_BACKGROUND_DATA[builderData.background];
-    const selected=source==='background'
-      ? [...background.skills,builderData.backgroundToolChoice,...builderData.classSkillChoices,...builderData.classToolsChoices]
-      : [...background.skills,builderData.speciesSkill,builderData.backgroundToolChoice,...builderData.backgroundFeatChoices,...builderData.classSkillChoices,...builderData.classToolsChoices];
-    return builderFeatChoiceOptions(feat).filter(choice=>!selected.includes(choice));
+    const backgroundTool=builderBackgroundToolDisplay();
+    return source==='background'
+      ? [...background.skills,backgroundTool,...builderData.classSkillChoices,...builderData.classToolsChoices].filter(Boolean)
+      : [...background.skills,builderData.speciesSkill,backgroundTool,...builderData.backgroundFeatChoices,...builderData.classSkillChoices,...builderData.classToolsChoices].filter(Boolean);
+  }
+  function builderAvailableFeatChoices(feat:string, source:'background'|'species') {
+    const current=source==='background'?builderData.backgroundFeatChoices:builderData.speciesFeatChoices;
+    const blocked=builderFeatChoiceBlocked(feat,source);
+    return builderFeatChoiceOptions(feat).filter(choice=>!blocked.includes(choice)||current.includes(choice));
+  }
+  function builderValidFeatChoices(feat:string, choices:string[], source:'background'|'species') {
+    const options=builderFeatChoiceOptions(feat);
+    const blocked=builderFeatChoiceBlocked(feat,source);
+    return choices.length===3 && new Set(choices).size===3 && choices.every(choice=>options.includes(choice)&&!blocked.includes(choice));
   }
   function builderBackgroundToolDisplay() {
     const tool=BUILDER_BACKGROUND_DATA[builderData.background]?.tool||'';
     return /a elección|a elegir/i.test(tool) ? builderData.backgroundToolChoice : tool;
+  }
+  function builderBackgroundEquipmentA() {
+    const background=BUILDER_BACKGROUND_DATA[builderData.background];
+    const tool=builderBackgroundToolDisplay();
+    return String(background?.equipmentA||'')
+      .replace(/Un instrumento musical/gi,tool||'Un instrumento musical')
+      .replace(/Herramientas de artesano elegidas/gi,tool||'Herramientas de artesano elegidas')
+      .replace(/Un juego elegido/gi,tool||'Un juego elegido');
   }
   function builderUniqueToolProficiencies() {
     const backgroundTool=builderBackgroundToolDisplay();
@@ -2546,8 +2564,7 @@ import { onMount } from 'svelte';
       const toolOptions=BUILDER_BACKGROUND_TOOL_OPTIONS[builderData.background]||[];
       add(toolOptions.length>0&&!toolOptions.includes(builderData.backgroundToolChoice),'Competencia con herramienta del trasfondo.');
       add(!builderOriginFeatChoicesOk(backgroundFeat,builderData.backgroundFeatChoices,builderData.backgroundMagicCantrips,builderData.backgroundMagicSpell),'Elecciones de la dote del trasfondo.');
-      const options=builderAvailableFeatChoices(backgroundFeat,'background');
-      add(!builderData.backgroundFeatChoices.every(choice=>options.includes(choice)),'La dote del trasfondo contiene una elección incompatible o repetida con otra competencia.');
+      add(!builderValidFeatChoices(backgroundFeat,builderData.backgroundFeatChoices,'background'),'La dote del trasfondo contiene una elección incompatible o repetida con otra competencia.');
     }
 
     if(step===3) {
@@ -2558,10 +2575,9 @@ import { onMount } from 'svelte';
       add(['Elfo','Gnomo','Tiefling'].includes(builderData.species)&&!['Inteligencia','Sabiduría','Carisma'].includes(builderData.speciesMagicAbility),'Aptitud mágica de linaje.');
       add(['Elfo','Humano'].includes(builderData.species)&&(!isSpeciesSkillAllowed(builderData.species,builderData.speciesSkill,BUILDER_SKILL_OPTIONS)||background.skills.includes(builderData.speciesSkill)||featSkills.includes(builderData.speciesSkill)),'Habilidad adicional de especie: debe pertenecer a las opciones de la especie y no repetir una competencia del trasfondo o de una dote.');
       if(builderData.species==='Humano') {
-        const options=builderAvailableFeatChoices(builderData.speciesExtraFeat,'species');
         add(!isOriginFeatDistinct(builderData.species,backgroundFeat,builderData.speciesExtraFeat,BUILDER_FEATS),'La dote adicional humana debe ser válida y distinta de la dote del trasfondo.');
         add(!builderOriginFeatChoicesOk(builderData.speciesExtraFeat,builderData.speciesFeatChoices,builderData.speciesMagicCantrips,builderData.speciesMagicSpell),'Elecciones de la dote de origen adicional humana.');
-        add(!builderData.speciesFeatChoices.every(choice=>options.includes(choice)),'La dote adicional humana contiene una elección incompatible o repetida con otra competencia.');
+        add(!builderValidFeatChoices(builderData.speciesExtraFeat,builderData.speciesFeatChoices,'species'),'La dote adicional humana contiene una elección incompatible o repetida con otra competencia.');
       }
     }
 
@@ -2591,8 +2607,9 @@ import { onMount } from 'svelte';
       const expectedTools=builderData.className==='Bardo'?3:builderData.className==='Monje'?1:0;
       const validTools=builderData.className==='Bardo'?BUILDER_MUSICAL_INSTRUMENTS:builderData.className==='Monje'?[...BUILDER_ARTISAN_TOOLS,...BUILDER_MUSICAL_INSTRUMENTS]:[];
       const featTools=[...builderData.backgroundFeatChoices,...builderData.speciesFeatChoices].filter(choice=>BUILDER_FEAT_TOOL_OPTIONS.includes(choice));
-      const allToolChoices=[builderData.backgroundToolChoice,...featTools,...builderData.classToolsChoices].filter(Boolean);
-      add(!isValidUniqueSelection(builderData.classToolsChoices,validTools,expectedTools,[builderData.backgroundToolChoice,...featTools])||new Set(allToolChoices).size!==allToolChoices.length,'Competencias con herramientas de clase: revisa la cantidad y evita repetir herramientas del trasfondo o de las dotes.');
+      const backgroundTool=builderBackgroundToolDisplay();
+      const allToolChoices=[backgroundTool,...featTools,...builderData.classToolsChoices].filter(Boolean);
+      add(!isValidUniqueSelection(builderData.classToolsChoices,validTools,expectedTools,[backgroundTool,...featTools])||new Set(allToolChoices).size!==allToolChoices.length,'Competencias con herramientas de clase: revisa la cantidad y evita repetir herramientas del trasfondo o de las dotes.');
       add(cls.specialOptions.length>0&&!cls.specialOptions.includes(builderData.classSpecialChoice),(cls.specialLabel||'Elección especial de clase')+'.');
       const eligibleExpertise=[...background.skills,...selected,builderData.speciesSkill,...featSkills].filter(Boolean);
       add(builderData.className==='Pícaro'&&(builderData.classExpertise.length!==2||new Set(builderData.classExpertise).size!==2||!builderData.classExpertise.every(skill=>eligibleExpertise.includes(skill))),'Pericias de Pícaro: elige dos habilidades en las que ya tengas competencia.');
@@ -3013,8 +3030,8 @@ import { onMount } from 'svelte';
     put(7,9,b.selectedCantrips.join(', ')); put(7,10,b.selectedSpells.join(', ')); put(7,11,b.className==='Mago'?b.wizardSpellbook.join(', '):''); put(7,12,b.species==='Gnomo'&&b.speciesChoice==='Gnomo de los bosques'?'Hablar con los animales':''); put(7,13,b.species==='Aasimar'?'Carisma':(['Elfo','Gnomo','Tiefling'].includes(b.species)?b.speciesMagicAbility:''));
     put(7,16,[...b.backgroundMagicCantrips,b.backgroundMagicSpell].filter(Boolean).join(', ')); put(7,17,builderMagicInitiateClass(b.feat)?b.backgroundMagicAbility:'');
     put(7,20,b.species==='Humano'?[...b.speciesMagicCantrips,b.speciesMagicSpell].filter(Boolean).join(', '):''); put(7,21,b.species==='Humano'&&builderMagicInitiateClass(b.speciesExtraFeat)?b.speciesFeatMagicAbility:'');
-    const backgroundEquipmentText=b.backgroundEquipment==='B'?'50 po':BUILDER_BACKGROUND_DATA[b.background].equipmentA;
-    put(8,0,[classEquipment, classEquipmentDetail, b.backgroundEquipment === 'B' ? 'Trasfondo: 50 po en lugar del paquete A.' : BUILDER_BACKGROUND_DATA[b.background].equipmentA, b.equipment].filter(Boolean).join(' '));
+    const backgroundEquipmentText=b.backgroundEquipment==='B'?'50 po':builderBackgroundEquipmentA();
+    put(8,0,[classEquipment, classEquipmentDetail, b.backgroundEquipment === 'B' ? 'Trasfondo: 50 po en lugar del paquete A.' : builderBackgroundEquipmentA(), b.equipment].filter(Boolean).join(' '));
     const goldTotal=[classEquipment,backgroundEquipmentText].join(' ').match(/\d+\s*po/gi)?.reduce((sum:number,coin:string)=>sum+Number(coin.match(/\d+/)?.[0]||0),0) || 0;
     put(8,1,goldTotal+' po (monedas iniciales de ambos paquetes)');
     put(9,0,b.appearance || '—'); put(9,1,b.personality || '—'); put(9,2,b.ideals || '—'); put(9,3,b.bonds || '—'); put(9,4,b.flaws || '—'); put(9,5,''); put(9,6,b.notes || '—');
@@ -3025,7 +3042,7 @@ import { onMount } from 'svelte';
     put(backgroundIndex,1,backgroundData.skills.join(', '));
     put(backgroundIndex,2,builderBackgroundToolDisplay()||'—');
     put(backgroundIndex,3,backgroundData.feat);
-    put(backgroundIndex,4,b.backgroundEquipment==='B'?'50 po en lugar del paquete de equipo A':backgroundData.equipmentA);
+    put(backgroundIndex,4,b.backgroundEquipment==='B'?'50 po en lugar del paquete de equipo A':builderBackgroundEquipmentA());
     const speciesIndex=detailIndex('DETALLES DE ESPECIE');
     put(speciesIndex,0,[b.species,b.speciesChoice].filter(Boolean).join(' · '));
     put(speciesIndex,1,[BUILDER_SPECIES_TRAITS[b.species]||'',builderSpeciesChoiceDescription(b.species,b.speciesChoice,b.speciesMagicAbility)].filter(Boolean).join('\n\n')||'—');
@@ -3034,10 +3051,10 @@ import { onMount } from 'svelte';
     put(speciesIndex,4,b.speciesSize||BUILDER_FIXED_SPECIES_SIZE[b.species]||'No indicado');
     const inventoryIndex=detailIndex('INVENTARIO');
     put(inventoryIndex,0,equipmentLines(classEquipment+' '+classEquipmentDetail));
-    put(inventoryIndex,1,equipmentLines(b.backgroundEquipment==='B'?'50 po':backgroundData.equipmentA));
+    put(inventoryIndex,1,equipmentLines(b.backgroundEquipment==='B'?'50 po':builderBackgroundEquipmentA()));
     put(inventoryIndex,2,equipmentLines(b.equipment));
     const attacksIndex=detailIndex('ATAQUES');
-    const backgroundItemsText=b.backgroundEquipment==='B'?'':backgroundData.equipmentA;
+    const backgroundItemsText=b.backgroundEquipment==='B'?'':builderBackgroundEquipmentA();
     const equipmentText=[classEquipment,backgroundItemsText,b.equipment].join(' ').toLocaleLowerCase('es');
     const weaponNames=BUILDER_WEAPON_MASTERY_OPTIONS.filter(weapon=>equipmentText.includes(weapon.toLocaleLowerCase('es')));
     put(attacksIndex,0,weaponNames.join(', '));
@@ -7784,16 +7801,16 @@ import './styles/character-portrait-picker.css';
                 <small class="muted">Selecciona los tipos de arma indicados por tu clase. Las opciones se guardan en la ficha.</small>
               {/if}
               {#if builderData.className === 'Bardo'}
-                <div class="builder-choice-wrapper"><strong>Instrumentos musicales competentes</strong><div class="builder-choice-field"><div class="builder-choice-heading"><strong>Competencias con herramientas</strong><span>{builderData.classToolsChoices.length}/3</span></div><div class="builder-checkbox-grid">{#each BUILDER_MUSICAL_INSTRUMENTS.filter(tool => !builderData.backgroundFeatChoices.includes(tool) && !builderData.speciesFeatChoices.includes(tool) && tool !== builderData.backgroundToolChoice) as tool}<label class="builder-checkbox"><input type="checkbox" checked={builderData.classToolsChoices.includes(tool)} on:change={(event) => builderToggleChoice('classToolsChoices',tool,3,event)} disabled={!builderData.classToolsChoices.includes(tool) && builderData.classToolsChoices.length >= 3} /><span>{tool}</span></label>{/each}</div></div></div>
+                <div class="builder-choice-wrapper"><strong>Instrumentos musicales competentes</strong><div class="builder-choice-field"><div class="builder-choice-heading"><strong>Competencias con herramientas</strong><span>{builderData.classToolsChoices.length}/3</span></div><div class="builder-checkbox-grid">{#each BUILDER_MUSICAL_INSTRUMENTS.filter(tool => ![builderBackgroundToolDisplay(),...builderData.backgroundFeatChoices,...builderData.speciesFeatChoices].includes(tool)||builderData.classToolsChoices.includes(tool)) as tool}<label class="builder-checkbox"><input type="checkbox" checked={builderData.classToolsChoices.includes(tool)} on:change={(event) => builderToggleChoice('classToolsChoices',tool,3,event)} disabled={!builderData.classToolsChoices.includes(tool) && builderData.classToolsChoices.length >= 3} /><span>{tool}</span></label>{/each}</div></div></div>
               {:else if builderData.className === 'Monje'}
-                <div class="builder-choice-wrapper"><strong>Competencia con herramientas</strong><div class="builder-choice-field"><div class="builder-choice-heading"><strong>Competencias con herramientas</strong><span>{builderData.classToolsChoices.length}/{1}</span></div><div class="builder-checkbox-grid">{#each [...BUILDER_ARTISAN_TOOLS,...BUILDER_MUSICAL_INSTRUMENTS].filter(tool => !builderData.backgroundFeatChoices.includes(tool) && !builderData.speciesFeatChoices.includes(tool) && tool !== builderData.backgroundToolChoice) as tool}<label class="builder-checkbox"><input type="checkbox" checked={builderData.classToolsChoices.includes(tool)} on:change={(event) => builderToggleChoice('classToolsChoices',tool,1,event)} disabled={!builderData.classToolsChoices.includes(tool) && builderData.classToolsChoices.length >= (1)} /><span>{tool}</span></label>{/each}</div></div></div>
+                <div class="builder-choice-wrapper"><strong>Competencia con herramientas</strong><div class="builder-choice-field"><div class="builder-choice-heading"><strong>Competencias con herramientas</strong><span>{builderData.classToolsChoices.length}/{1}</span></div><div class="builder-checkbox-grid">{#each [...BUILDER_ARTISAN_TOOLS,...BUILDER_MUSICAL_INSTRUMENTS].filter(tool => ![builderBackgroundToolDisplay(),...builderData.backgroundFeatChoices,...builderData.speciesFeatChoices].includes(tool)||builderData.classToolsChoices.includes(tool)) as tool}<label class="builder-checkbox"><input type="checkbox" checked={builderData.classToolsChoices.includes(tool)} on:change={(event) => builderToggleChoice('classToolsChoices',tool,1,event)} disabled={!builderData.classToolsChoices.includes(tool) && builderData.classToolsChoices.length >= (1)} /><span>{tool}</span></label>{/each}</div></div></div>
               {/if}
               
               
             {:else if builderStep===7}
               <h3>08. Equipo inicial</h3>
               <p class="muted">Selecciona los paquetes de equipo del trasfondo y de la clase.</p>
-              <div class="builder-choice-wrapper"><strong>Equipo del trasfondo</strong><label class="builder-checkbox"><input type="radio" name="background-equipment" value="A" bind:group={builderData.backgroundEquipment} /><span><b>A — Equipo:</b> {BUILDER_BACKGROUND_DATA[builderData.background].equipmentA}</span></label><label class="builder-checkbox"><input type="radio" name="background-equipment" value="B" bind:group={builderData.backgroundEquipment} /><span><b>B — Oro:</b> 50 po en monedas; no recibes los objetos del paquete A.</span></label></div>
+              <div class="builder-choice-wrapper"><strong>Equipo del trasfondo</strong><label class="builder-checkbox"><input type="radio" name="background-equipment" value="A" bind:group={builderData.backgroundEquipment} /><span><b>A — Equipo:</b> {builderBackgroundEquipmentA()}</span></label><label class="builder-checkbox"><input type="radio" name="background-equipment" value="B" bind:group={builderData.backgroundEquipment} /><span><b>B — Oro:</b> 50 po en monedas; no recibes los objetos del paquete A.</span></label></div>
               <div class="builder-info"><small>Los aumentos se aplican automáticamente a las puntuaciones base y quedan reflejados en la ficha final.</small></div>
                         
               <div class="builder-choice-wrapper"><strong>Equipo inicial de {builderData.className}</strong><label class="builder-checkbox"><input type="radio" name="class-equipment" value="A" bind:group={builderData.classEquipmentChoice} /><span><b>A — Equipo inicial:</b> {BUILDER_CLASS_DATA[builderData.className].equipmentA}</span></label><label class="builder-checkbox"><input type="radio" name="class-equipment" value="B" bind:group={builderData.classEquipmentChoice} /><span><b>B — {builderData.className === 'Guerrero' ? 'Equipo alternativo' : 'Oro'}:</b> {BUILDER_CLASS_DATA[builderData.className].equipmentB}{builderData.className === 'Guerrero' ? '' : '; recibes estas monedas en lugar de los objetos del equipo A'}.</span></label>{#if builderData.className === 'Guerrero'}<label class="builder-checkbox"><input type="radio" name="class-equipment" value="C" bind:group={builderData.classEquipmentChoice} /><span><b>C — Oro:</b> 155 po; no recibes los objetos de A ni B.</span></label>{/if}</div>

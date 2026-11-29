@@ -46,11 +46,9 @@ const classData = extractConstant('BUILDER_CLASS_DATA');
 const musicalInstruments = extractConstant('BUILDER_MUSICAL_INSTRUMENTS');
 const artisanTools = extractConstant('BUILDER_ARTISAN_TOOLS');
 const gamingSets = extractConstant('BUILDER_GAMING_SETS');
-const featTools = [...artisanTools,...musicalInstruments,...gamingSets,
-  'Suministros de alquimista','Suministros de calígrafo','Suministros de cervecero',
-  'Suministros de pintor','Útiles de cocinero','Herramientas de ladrón',
-  'Herramientas de navegante','Útiles de envenenador','Útiles de herborista',
-  'Útiles para disfrazarse','Útiles para falsificar'];
+const featTools = [...new Set([...artisanTools,...musicalInstruments,...gamingSets,
+  'Herramientas de ladrón','Herramientas de navegante','Útiles de envenenador',
+  'Útiles de herborista','Útiles para disfrazarse','Útiles para falsificar'])];
 
 function optionsForFeat(feat) {
   if (feat === 'Habilidoso') return [...skillOptions, ...featTools];
@@ -109,7 +107,7 @@ test('matriz exhaustiva de 1.920 combinaciones clase × trasfondo × especie', (
     const cls = classSkills[className];
     for (const [backgroundName, background] of backgroundsList) {
       const bgToolOptions = backgroundTools[backgroundName] || [];
-      const backgroundTool = bgToolOptions[0] || '';
+      const backgroundTool = bgToolOptions[0] || (/a elección|a elegir/i.test(background.tool) ? '' : background.tool);
       const backgroundFeat = background.feat;
       const backgroundFeatOptions = optionsForFeat(backgroundFeat);
       const backgroundFeatCandidates = backgroundFeat === 'Habilidoso' ? [...featTools,...skillOptions] : backgroundFeatOptions;
@@ -162,6 +160,16 @@ test('matriz exhaustiva de 1.920 combinaciones clase × trasfondo × especie', (
     }
   }
   assert.equal(tested,1920);
+});
+
+test('las herramientas de artesano incluyen las 17 categorías y las dotes no ofrecen competencias duplicadas', () => {
+  assert.equal(artisanTools.length,17);
+  for (const tool of ['Suministros de alquimista','Suministros de cervecero','Suministros de calígrafo','Suministros de pintor','Útiles de cocinero']) assert.ok(artisanTools.includes(tool),tool+' debe estar disponible como herramienta de artesano');
+  assert.match(app,/function builderFeatChoiceBlocked\\(feat:string, source:'background'\\|'species'\\)/);
+  assert.match(app,/function builderValidFeatChoices\\(feat:string, choices:string\\[\\], source:'background'\\|'species'\\)/);
+  assert.match(app,/function builderBackgroundEquipmentA\\(\\)/);
+  assert.match(app,/builderBackgroundEquipmentA\\(\\)/);
+  assert.match(app,/const backgroundTool=builderBackgroundToolDisplay\\(\\)/);
 });
 
 test('la ficha del jugador incorpora Tiendita y retrato al inicio y al final', () => {
