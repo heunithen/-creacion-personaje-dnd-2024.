@@ -11,6 +11,7 @@ import {
 const app = fs.readFileSync('src/App.svelte', 'utf8');
 const styles = fs.readFileSync('src/styles/creator-and-sheet-polish.css', 'utf8');
 const appStyles = fs.readFileSync('src/app.css', 'utf8');
+const spellCatalog = JSON.parse(fs.readFileSync('src/spells.json', 'utf8'));
 function extractConstant(name) {
   const startMatch = new RegExp('const\\s+' + name + '(?:\\s*:[^=]+)?\\s*=\\s*([\\[{])').exec(app);
   assert.ok(startMatch, 'No se encontró la constante ' + name);
@@ -354,4 +355,50 @@ test('la ficha reconoce armas escritas en plural y cantidades delante del nombre
   assert.match(app, /function canonicalInventoryName\(name:string,target:RawSheet\)/);
   assert.match(app, /const canonicalName=canonicalInventoryName\(parsed\.name,target\)/);
   assert.match(app, /const weaponType=\['arma','armas','weapon','weapons'\]\.includes\(type\)/);
+});
+
+
+test('las listas de magia de clase contienen solo trucos y conjuros válidos para cada clase', () => {
+  const spellLists = extractConstant('BUILDER_SPELL_LISTS');
+  for (const [className, lists] of Object.entries(spellLists)) {
+    for (const name of lists.cantrips) {
+      const spell = spellCatalog.find(item => item.name === name);
+      assert.ok(spell && spell.level === 0 && spell.classes.includes(className.toLocaleLowerCase('es')), className + ': truco inválido o ajeno a la clase: ' + name);
+    }
+    for (const name of lists.level1) {
+      const spell = spellCatalog.find(item => item.name === name);
+      assert.ok(spell && spell.level === 1 && spell.classes.includes(className.toLocaleLowerCase('es')), className + ': conjuro inválido o ajeno a la clase: ' + name);
+    }
+  }
+  assert.ok(!spellLists.Explorador.level1.includes('Marca del cazador'), 'Marca del cazador ya está siempre preparada para el Explorador');
+  assert.ok(!spellLists.Druida.level1.includes('Hablar con los animales'), 'Hablar con los animales ya está siempre preparado por Druídico');
+});
+
+test('las listas sugeridas completan las elecciones iniciales y respetan los límites de cada clase', () => {
+  const spellLists = extractConstant('BUILDER_SPELL_LISTS');
+  const suggested = extractConstant('BUILDER_SUGGESTED_SPELLS');
+  const classData = extractConstant('BUILDER_CLASS_DATA');
+  for (const [className, choices] of Object.entries(suggested)) {
+    assert.equal(choices.cantrips.length, classData[className].cantrips, className + ': cantidad de trucos sugeridos');
+    assert.equal(choices.spells.length, classData[className].spells, className + ': cantidad de conjuros sugeridos');
+    assert.ok(choices.cantrips.every(name => spellLists[className].cantrips.includes(name)), className + ': truco sugerido fuera de su lista');
+    assert.ok(choices.spells.every(name => spellLists[className].level1.includes(name)), className + ': conjuro sugerido fuera de su lista');
+    if (choices.extraCantrip) assert.ok(spellLists[className].cantrips.includes(choices.extraCantrip), className + ': truco adicional fuera de su lista');
+  }
+  assert.equal(suggested.Mago.spellbook.length, classData.Mago.spellbook);
+  assert.equal(suggested.Mago.spells.length, classData.Mago.spells);
+  assert.ok(suggested.Mago.spells.every(name => suggested.Mago.spellbook.includes(name)), 'Los conjuros preparados del Mago deben estar en su libro');
+  assert.match(app, /function builderSetClassSpellSelectionMode\(mode:'manual'\|'suggested'\)/);
+  assert.match(app, /Usar lista de conjuros sugerida/);
+  assert.match(app, /Elegir conjuros manualmente/);
+});
+
+test('al deseleccionar un conjuro del libro del Mago también se elimina de los preparados', () => {
+  const start = app.indexOf('function builderToggleChoice(');
+  const end = app.indexOf('function builderStepCanAdvance()', start);
+  assert.ok(start >= 0 && end > start, 'No se encontró la función común de selección');
+  const toggle = app.slice(start, end);
+  assert.match(toggle, /if\(field==='wizardSpellbook'&&!checked\)/);
+  assert.match(toggle, /nextData\.selectedSpells=builderData\.selectedSpells\.filter\(value=>value!==choice\)/);
+  assert.match(toggle, /if\(current\.length>=max\)\s*\{ checkbox\.checked=false; return; \}/);
 });
