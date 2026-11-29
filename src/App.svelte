@@ -7398,6 +7398,7 @@ import './styles/character-portrait-picker.css';
                     <span>CONOCE LA CLASE</span>
                     <h5>Acerca del {builderDisplayedClass}</h5>
                     <p class="builder-class-flyer-description">{BUILDER_CLASS_GUIDANCE[builderDisplayedClass]}</p>
+                    <button type="button" class="builder-flyer-select builder-class-select-action" class:chosen={builderClassChosen && builderData.className===builderDisplayedClass} aria-pressed={builderClassChosen && builderData.className===builderDisplayedClass} on:click={()=>builderChooseClass(builderDisplayedClass)}>{builderClassChosen && builderData.className===builderDisplayedClass ? 'Clase seleccionada' : 'Elegir esta clase'}</button>
                   </aside>
                   <div class="builder-class-information">
                     <section class="builder-class-info-section">
@@ -7427,7 +7428,7 @@ import './styles/character-portrait-picker.css';
 
               
               {#if !builderBackgroundSetup}
-              <section class="builder-background-flyer" class:chosen={builderBackgroundChosen && builderData.background===BUILDER_BACKGROUNDS[builderBackgroundSlideIndex]} role="button" tabindex="0" aria-pressed={builderBackgroundChosen && builderData.background===BUILDER_BACKGROUNDS[builderBackgroundSlideIndex]} aria-label={'Elegir trasfondo '+BUILDER_BACKGROUNDS[builderBackgroundSlideIndex]} on:click={builderChooseBackgroundCard} on:keydown={(event)=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();builderChooseBackgroundCard();}}}>
+              <section class="builder-background-flyer" class:chosen={builderBackgroundChosen && builderData.background===BUILDER_BACKGROUNDS[builderBackgroundSlideIndex]} aria-label={'Información del trasfondo '+BUILDER_BACKGROUNDS[builderBackgroundSlideIndex]}>
                 <div class="builder-background-topline"><span>MANUAL DEL JUGADOR</span><span class="builder-background-counter">{builderBackgroundSlideIndex+1} / {BUILDER_BACKGROUNDS.length}</span></div>
                 <div class="builder-background-title-row">
                   <button type="button" class="builder-class-arrow" aria-label="Trasfondo anterior" on:click|stopPropagation={()=>builderMoveBackground(-1)}>‹</button>
@@ -7464,6 +7465,7 @@ import './styles/character-portrait-picker.css';
                     </section>
                   </div>
                 </div>
+                <button type="button" class="builder-flyer-select builder-background-select-action" class:chosen={builderBackgroundChosen && builderData.background===BUILDER_BACKGROUNDS[builderBackgroundSlideIndex]} aria-pressed={builderBackgroundChosen && builderData.background===BUILDER_BACKGROUNDS[builderBackgroundSlideIndex]} on:click={builderChooseBackgroundCard}>{builderBackgroundChosen && builderData.background===BUILDER_BACKGROUNDS[builderBackgroundSlideIndex] ? 'Trasfondo seleccionado' : 'Elegir este trasfondo'}</button>
               </section>
               {/if}
               {#if builderBackgroundSetup && builderBackgroundChosen}
@@ -7531,6 +7533,7 @@ import './styles/character-portrait-picker.css';
                   </div>
                 </div>
                 <span class="builder-background-counter">{builderSpeciesSlideIndex+1} de {BUILDER_SPECIES.length}</span>
+                <button type="button" class="builder-flyer-select builder-species-select-action" class:chosen={builderSpeciesChosen && builderData.species===BUILDER_SPECIES[builderSpeciesSlideIndex]} aria-pressed={builderSpeciesChosen && builderData.species===BUILDER_SPECIES[builderSpeciesSlideIndex]} on:click={()=>builderChooseSpecies(BUILDER_SPECIES[builderSpeciesSlideIndex])}>{builderSpeciesChosen && builderData.species===BUILDER_SPECIES[builderSpeciesSlideIndex] ? 'Especie seleccionada' : 'Elegir esta especie'}</button>
               </section>
               {/if}
               {#if builderSpeciesSetup && builderSpeciesChosen}
