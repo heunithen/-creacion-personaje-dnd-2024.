@@ -51,3 +51,44 @@
   .builder-class-meta>strong{color:#ffffff;font:.72rem/1.35 system-ui,sans-serif}
   @media(max-width:760px){.builder-class-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
   @media(max-width:460px){.builder-class-grid{grid-template-columns:1fr}.builder-class-description{min-height:0}}
+
+ 
+/* Fase 2: controles táctiles y altura natural en pantallas pequeñas.
+   Estas reglas van al final para prevalecer sobre las declaraciones duplicadas anteriores. */
+@media(max-width:620px){
+  .builder-class-flyer,
+  .builder-species-flyer{
+    min-height:0;
+    height:auto;
+  }
+  .builder-class-title-row,
+  .builder-species-title-row{
+    grid-template-columns:44px minmax(0,1fr) 44px;
+    gap:.4rem;
+  }
+  .builder-class-title-row .builder-class-arrow,
+  .builder-species-title-row .builder-class-arrow{
+    width:44px;
+    height:44px;
+    min-width:44px;
+    min-height:44px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    touch-action:manipulation;
+  }
+  .builder-class-title-row .builder-class-arrow:focus-visible,
+  .builder-species-title-row .builder-class-arrow:focus-visible{
+    outline:2px solid #f5d783;
+    outline-offset:2px;
+    box-shadow:0 0 0 3px rgba(245,215,131,.2);
+    position:relative;
+    z-index:2;
+  }
+  .builder-class-topline,
+  .builder-species-topline{
+    flex-wrap:wrap;
+    gap:.35rem .75rem;
+    line-height:1.4;
+  }
+}
