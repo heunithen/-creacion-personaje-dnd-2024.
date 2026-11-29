@@ -6073,7 +6073,7 @@ import ITEMS from './items.json';
     const legacyOptions=rawFeatFields.join('; ').match(/opciones de dote(?: adicional)?:\s*([^;]+)/i)?.[1]||'';
     const optionText=featOptions && featOptions!=='—'?featOptions:legacyOptions;
     const feats = [...new Map(featNames.filter(name=>name && !/^[-—]+$/.test(name)).map(name=>{
-      const option=splitChoiceList(optionText).find(value=>normalizeLevelText(value).startsWith(normalizeLevelText(name)+':'));
+      const option=optionText.split(';').map(value=>value.trim()).find(value=>normalizeLevelText(value).startsWith(normalizeLevelText(name)+':'));
       const details=option?option.slice(option.indexOf(':')+1).trim():'';
       return [normalizeLevelText(name),{name,description:['Dote obtenida por el personaje.',details?'Elecciones registradas: '+details:''].filter(Boolean).join(' '),source:'Dote'}];
     })).values()];
