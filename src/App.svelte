@@ -7510,7 +7510,7 @@ import './styles/character-portrait-picker.css';
               <div class="builder-info"><strong>Jugador</strong><p>{playerName || 'Nombre disponible al abrir la Forja desde Owlbear Rodeo'}</p></div>
               <section class="builder-portrait-picker" aria-label="Retrato del personaje">
                 <div class="builder-portrait-heading"><strong>Retrato del personaje</strong><div class="builder-portrait-actions"><button type="button" on:click={() => {portraitPickerOpen=true;portraitPickerError='';}}>Elegir retrato</button><button type="button" class:active={!builderData.portrait} on:click={() => builderData = {...builderData,portrait:''}}>Sin retrato</button></div></div>
-                {#if builderData.portrait}<div class="builder-portrait-current"><div class="builder-portrait-frame"><img src={builderData.portrait} alt="Retrato seleccionado" /></div><span>Retrato seleccionado</span></div>{:else}<p class="muted">No has seleccionado un retrato.</p>{/if}
+                {#if builderData.portrait}<div class="builder-portrait-current"><div class="builder-portrait-frame"><img src={builderData.portrait} alt="Retrato del personaje" /></div></div>{:else}{/if}
               </section>
               {#if portraitPickerOpen}
                 <div class="portrait-modal-backdrop" role="presentation" on:click={(event)=>{if(event.target===event.currentTarget)portraitPickerOpen=false;}}>
