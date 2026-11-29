@@ -7483,7 +7483,7 @@ import './styles/character-portrait-picker.css';
                     <span>Salvaciones: {BUILDER_SAVES[builderDisplayedClass]}</span>
                     <span>Dado de golpe: d{BUILDER_HIT_DIE[builderDisplayedClass]}</span>
                   </div>
-                  <button type="button" class:chosen={builderClassChosen && builderData.className===builderDisplayedClass} class="builder-class-select" on:click={()=>builderSelectClass(builderDisplayedClass)}>{builderClassChosen && builderData.className===builderDisplayedClass ? 'SELECCIONADA' : 'SELECCIONAR'}</button>
+                  <button type="button" class:chosen={builderClassChosen && builderData.className===builderDisplayedClass} class="builder-class-select" on:click={()=>builderSelectClass(builderDisplayedClass)}>'SELECCIONAR'</button>
                 </div>
                 <div class="builder-class-content">
                   <aside class="builder-class-learn">
