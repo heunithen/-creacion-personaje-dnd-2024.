@@ -2295,18 +2295,17 @@ import { onMount } from 'svelte';
       ? [...background.skills,builderData.speciesSkill,...builderData.speciesFeatChoices,backgroundTool,classTool,...builderData.classSkillChoices,...builderData.classToolsChoices].filter(Boolean)
       : [...background.skills,builderData.speciesSkill,backgroundTool,classTool,...builderData.backgroundFeatChoices,...builderData.classSkillChoices,...builderData.classToolsChoices].filter(Boolean);
   }
-  function builderSkillChoiceBlocked(skill:string, source:'species'|'class') {
+  function builderSkillChoiceBlocked(skill:string, _source:'species'|'class') {
     const background=BUILDER_BACKGROUND_DATA[builderData.background];
     const featSkills=[...builderData.backgroundFeatChoices,...builderData.speciesFeatChoices].filter(choice=>BUILDER_SKILL_OPTIONS.includes(choice));
     const blocked=[...background.skills,...featSkills];
-    if(source==='class') blocked.push(builderData.speciesSkill);
-    else blocked.push(builderData.speciesSkill);
+    blocked.push(builderData.speciesSkill);
     return blocked.includes(skill);
   }
   function builderAvailableSpeciesSkills() {
     return builderData.species==='Elfo'?ELF_BONUS_SKILLS:BUILDER_SKILL_OPTIONS;
   }
-  function builderAvailableFeatChoices(feat:string, source:'background'|'species') {
+  function builderAvailableFeatChoices(feat:string, _source:'background'|'species') {
     return builderFeatChoiceOptions(feat);
   }
   function builderValidFeatChoices(feat:string, choices:string[], source:'background'|'species') {
