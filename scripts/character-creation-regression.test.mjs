@@ -174,6 +174,8 @@ test('las herramientas de artesano incluyen las 17 categorías y las dotes no of
   assert.ok(app.includes('function builderBackgroundEquipmentA()'));
   assert.ok(app.includes('builderBackgroundEquipmentA()'));
   assert.ok(app.includes('const backgroundTool=builderBackgroundToolDisplay()'));
+  assert.ok(app.includes('const selectedToolChoices=[...featTools,...builderData.classToolsChoices].filter(Boolean)'));
+  assert.ok(app.includes('const classTool=(BUILDER_CLASS_DATA[builderData.className]?.tool||\'\').replace(/\\.$/,\'\')'));
 });
 
 test('la ficha del jugador incorpora Tiendita y retrato al inicio y al final', () => {

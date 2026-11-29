@@ -2324,8 +2324,9 @@ import { onMount } from 'svelte';
       .replace(/Un juego elegido/gi,tool||'Un juego elegido');
   }
   function builderUniqueToolProficiencies() {
+    const classTool=(BUILDER_CLASS_DATA[builderData.className]?.tool||'').replace(/\.$/,'');
     const backgroundTool=builderBackgroundToolDisplay();
-    return [...new Set([backgroundTool,builderData.backgroundToolChoice,...builderData.classToolsChoices,...builderData.backgroundFeatChoices,...(builderData.species==='Humano'?builderData.speciesFeatChoices:[])].filter(tool=>tool&&BUILDER_FEAT_TOOL_OPTIONS.includes(tool)))];
+    return [...new Set([classTool,backgroundTool,builderData.backgroundToolChoice,...builderData.classToolsChoices,...builderData.backgroundFeatChoices,...(builderData.species==='Humano'?builderData.speciesFeatChoices:[])].filter(tool=>tool&&BUILDER_FEAT_TOOL_OPTIONS.includes(tool)))];
   }
   function builderMagicInitiateClass(feat:string) {
     return feat.includes('(Clérigo)') ? 'Clérigo' : feat.includes('(Druida)') ? 'Druida' : feat.includes('(Mago)') ? 'Mago' : '';
@@ -2616,8 +2617,8 @@ import { onMount } from 'svelte';
       const featTools=[...builderData.backgroundFeatChoices,...builderData.speciesFeatChoices].filter(choice=>BUILDER_FEAT_TOOL_OPTIONS.includes(choice));
       const backgroundTool=builderBackgroundToolDisplay();
       const classTool=(cls.tool||'').replace(/\.$/,'');
-      const allToolChoices=[classTool,backgroundTool,...featTools,...builderData.classToolsChoices].filter(Boolean);
-      add(!isValidUniqueSelection(builderData.classToolsChoices,validTools,expectedTools,[classTool,backgroundTool,...featTools])||new Set(allToolChoices).size!==allToolChoices.length,'Competencias con herramientas de clase: revisa la cantidad y evita repetir herramientas de clase, del trasfondo o de las dotes.');
+      const selectedToolChoices=[...featTools,...builderData.classToolsChoices].filter(Boolean);
+      add(!isValidUniqueSelection(builderData.classToolsChoices,validTools,expectedTools,[classTool,backgroundTool,...featTools])||new Set(selectedToolChoices).size!==selectedToolChoices.length,'Competencias con herramientas de clase: revisa la cantidad y evita repetir herramientas de clase, del trasfondo o de las dotes.');
       add(cls.specialOptions.length>0&&!cls.specialOptions.includes(builderData.classSpecialChoice),(cls.specialLabel||'Elección especial de clase')+'.');
       const eligibleExpertise=[...background.skills,...selected,builderData.speciesSkill,...featSkills].filter(Boolean);
       add(builderData.className==='Pícaro'&&(builderData.classExpertise.length!==2||new Set(builderData.classExpertise).size!==2||!builderData.classExpertise.every(skill=>eligibleExpertise.includes(skill))),'Pericias de Pícaro: elige dos habilidades en las que ya tengas competencia.');
@@ -3024,7 +3025,7 @@ import { onMount } from 'svelte';
     const featSkills = allFeatChoices.filter(choice => BUILDER_SKILL_OPTIONS.includes(choice));
     const featTools = allFeatChoices.filter(choice => !BUILDER_SKILL_OPTIONS.includes(choice));
     const classArmorProficiency=b.className==='Clérigo' && b.classSpecialChoice==='Protector'?'Armaduras ligeras, medias y pesadas; escudos':b.className==='Druida' && b.classSpecialChoice==='Guardián'?'Armaduras ligeras y medias; escudos':BUILDER_ARMOR[b.className] || 'Según clase'; const classWeaponProficiency=b.className==='Clérigo' && b.classSpecialChoice==='Protector'?'Armas sencillas y marciales':b.className==='Druida' && b.classSpecialChoice==='Guardián'?'Armas sencillas y marciales':BUILDER_WEAPON_PROFICIENCIES[b.className] || 'Consultar clase';
-    put(5,0,[...BUILDER_BACKGROUND_DATA[b.background].skills, ...b.classSkillChoices.filter(Boolean), b.speciesSkill, ...featSkills, b.skills, b.classExpertise.length ? 'Pericia: ' + b.classExpertise.join(', ') : ''].filter(Boolean).join('; ')); put(5,1,[classData.tool, ...builderUniqueToolProficiencies(), b.tools].filter(x=>x && x !== 'Ninguna competencia con herramientas de clase.').join('; ') || '—'); put(5,2,classArmorProficiency); put(5,3,classWeaponProficiency); put(5,4,['Común',...b.languages,b.className === 'Pícaro' ? 'Jerga de ladrones' : '',b.className === 'Pícaro' ? b.rogueLanguage : '', b.className === 'Druida' ? 'Druídico' : ''].filter(Boolean).join('; '));
+    put(5,0,[...BUILDER_BACKGROUND_DATA[b.background].skills, ...b.classSkillChoices.filter(Boolean), b.speciesSkill, ...featSkills, b.skills, b.classExpertise.length ? 'Pericia: ' + b.classExpertise.join(', ') : ''].filter(Boolean).join('; ')); put(5,1,[...builderUniqueToolProficiencies(), b.tools].filter(x=>x && x !== 'Ninguna competencia con herramientas de clase.').join('; ') || '—'); put(5,2,classArmorProficiency); put(5,3,classWeaponProficiency); put(5,4,['Común',...b.languages,b.className === 'Pícaro' ? 'Jerga de ladrones' : '',b.className === 'Pícaro' ? b.rogueLanguage : '', b.className === 'Druida' ? 'Druídico' : ''].filter(Boolean).join('; '));
     put(6,0,features); put(6,9,b.className==='Guerrero'?b.classSpecialChoice:''); put(6,1,[BUILDER_SPECIES_TRAITS[b.species] || '',builderSpeciesChoiceDescription(b.species,b.speciesChoice,b.speciesMagicAbility)].filter(Boolean).join('\n\n'));
     put(6,2,[b.feat,b.species==='Humano'?b.speciesExtraFeat:''].filter(Boolean).join('; ')||'—');
     const featOptionDetails=[
