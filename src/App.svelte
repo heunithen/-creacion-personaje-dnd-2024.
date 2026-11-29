@@ -2287,6 +2287,21 @@ import { onMount } from 'svelte';
     if (feat === 'Músico') return BUILDER_MUSICAL_INSTRUMENTS;
     return [];
   }
+  function builderAvailableFeatChoices(feat:string, source:'background'|'species') {
+    const background=BUILDER_BACKGROUND_DATA[builderData.background];
+    const selected=source==='background'
+      ? [...background.skills,builderData.backgroundToolChoice,...builderData.classSkillChoices,...builderData.classToolsChoices]
+      : [...background.skills,builderData.speciesSkill,builderData.backgroundToolChoice,...builderData.backgroundFeatChoices,...builderData.classSkillChoices,...builderData.classToolsChoices];
+    return builderFeatChoiceOptions(feat).filter(choice=>!selected.includes(choice));
+  }
+  function builderBackgroundToolDisplay() {
+    const tool=BUILDER_BACKGROUND_DATA[builderData.background]?.tool||'';
+    return /a elección|a elegir/i.test(tool) ? builderData.backgroundToolChoice : tool;
+  }
+  function builderUniqueToolProficiencies() {
+    const backgroundTool=builderBackgroundToolDisplay();
+    return [...new Set([backgroundTool,builderData.backgroundToolChoice,...builderData.classToolsChoices,...builderData.backgroundFeatChoices,...(builderData.species==='Humano'?builderData.speciesFeatChoices:[])].filter(tool=>tool&&BUILDER_FEAT_TOOL_OPTIONS.includes(tool)))];
+  }
   function builderMagicInitiateClass(feat:string) {
     return feat.includes('(Clérigo)') ? 'Clérigo' : feat.includes('(Druida)') ? 'Druida' : feat.includes('(Mago)') ? 'Mago' : '';
   }
@@ -2531,8 +2546,8 @@ import { onMount } from 'svelte';
       const toolOptions=BUILDER_BACKGROUND_TOOL_OPTIONS[builderData.background]||[];
       add(toolOptions.length>0&&!toolOptions.includes(builderData.backgroundToolChoice),'Competencia con herramienta del trasfondo.');
       add(!builderOriginFeatChoicesOk(backgroundFeat,builderData.backgroundFeatChoices,builderData.backgroundMagicCantrips,builderData.backgroundMagicSpell),'Elecciones de la dote del trasfondo.');
-      const options=builderFeatChoiceOptions(backgroundFeat);
-      add(!builderData.backgroundFeatChoices.every(choice=>options.includes(choice)&&!background.skills.includes(choice)&&choice!==builderData.backgroundToolChoice),'La dote del trasfondo contiene una elección incompatible.');
+      const options=builderAvailableFeatChoices(backgroundFeat,'background');
+      add(!builderData.backgroundFeatChoices.every(choice=>options.includes(choice)),'La dote del trasfondo contiene una elección incompatible o repetida con otra competencia.');
     }
 
     if(step===3) {
@@ -2543,10 +2558,10 @@ import { onMount } from 'svelte';
       add(['Elfo','Gnomo','Tiefling'].includes(builderData.species)&&!['Inteligencia','Sabiduría','Carisma'].includes(builderData.speciesMagicAbility),'Aptitud mágica de linaje.');
       add(['Elfo','Humano'].includes(builderData.species)&&(!isSpeciesSkillAllowed(builderData.species,builderData.speciesSkill,BUILDER_SKILL_OPTIONS)||background.skills.includes(builderData.speciesSkill)||featSkills.includes(builderData.speciesSkill)),'Habilidad adicional de especie: debe pertenecer a las opciones de la especie y no repetir una competencia del trasfondo o de una dote.');
       if(builderData.species==='Humano') {
-        const options=builderFeatChoiceOptions(builderData.speciesExtraFeat);
+        const options=builderAvailableFeatChoices(builderData.speciesExtraFeat,'species');
         add(!isOriginFeatDistinct(builderData.species,backgroundFeat,builderData.speciesExtraFeat,BUILDER_FEATS),'La dote adicional humana debe ser válida y distinta de la dote del trasfondo.');
         add(!builderOriginFeatChoicesOk(builderData.speciesExtraFeat,builderData.speciesFeatChoices,builderData.speciesMagicCantrips,builderData.speciesMagicSpell),'Elecciones de la dote de origen adicional humana.');
-        add(!builderData.speciesFeatChoices.every(choice=>options.includes(choice)&&!background.skills.includes(choice)&&choice!==builderData.speciesSkill&&!builderData.backgroundFeatChoices.includes(choice)),'La dote adicional humana contiene una elección incompatible o repetida.');
+        add(!builderData.speciesFeatChoices.every(choice=>options.includes(choice)),'La dote adicional humana contiene una elección incompatible o repetida con otra competencia.');
       }
     }
 
@@ -2984,7 +2999,7 @@ import { onMount } from 'svelte';
     const featSkills = allFeatChoices.filter(choice => BUILDER_SKILL_OPTIONS.includes(choice));
     const featTools = allFeatChoices.filter(choice => !BUILDER_SKILL_OPTIONS.includes(choice));
     const classArmorProficiency=b.className==='Clérigo' && b.classSpecialChoice==='Protector'?'Armaduras ligeras, medias y pesadas; escudos':b.className==='Druida' && b.classSpecialChoice==='Guardián'?'Armaduras ligeras y medias; escudos':BUILDER_ARMOR[b.className] || 'Según clase'; const classWeaponProficiency=b.className==='Clérigo' && b.classSpecialChoice==='Protector'?'Armas sencillas y marciales':b.className==='Druida' && b.classSpecialChoice==='Guardián'?'Armas sencillas y marciales':BUILDER_WEAPON_PROFICIENCIES[b.className] || 'Consultar clase';
-    put(5,0,[...BUILDER_BACKGROUND_DATA[b.background].skills, ...b.classSkillChoices.filter(Boolean), b.speciesSkill, ...featSkills, b.skills, b.classExpertise.length ? 'Pericia: ' + b.classExpertise.join(', ') : ''].filter(Boolean).join('; ')); put(5,1,[BUILDER_BACKGROUND_DATA[b.background].tool.replace(/ a elección|Un tipo de /g,''), b.backgroundToolChoice, classData.tool, ...b.classToolsChoices, ...featTools, b.tools].filter(x=>x && x !== 'Ninguna competencia con herramientas de clase.').join('; ') || '—'); put(5,2,classArmorProficiency); put(5,3,classWeaponProficiency); put(5,4,['Común',...b.languages,b.className === 'Pícaro' ? 'Jerga de ladrones' : '',b.className === 'Pícaro' ? b.rogueLanguage : '', b.className === 'Druida' ? 'Druídico' : ''].filter(Boolean).join('; '));
+    put(5,0,[...BUILDER_BACKGROUND_DATA[b.background].skills, ...b.classSkillChoices.filter(Boolean), b.speciesSkill, ...featSkills, b.skills, b.classExpertise.length ? 'Pericia: ' + b.classExpertise.join(', ') : ''].filter(Boolean).join('; ')); put(5,1,[builderBackgroundToolDisplay(), classData.tool, ...builderUniqueToolProficiencies(), b.tools].filter(x=>x && x !== 'Ninguna competencia con herramientas de clase.').join('; ') || '—'); put(5,2,classArmorProficiency); put(5,3,classWeaponProficiency); put(5,4,['Común',...b.languages,b.className === 'Pícaro' ? 'Jerga de ladrones' : '',b.className === 'Pícaro' ? b.rogueLanguage : '', b.className === 'Druida' ? 'Druídico' : ''].filter(Boolean).join('; '));
     put(6,0,features); put(6,9,b.className==='Guerrero'?b.classSpecialChoice:''); put(6,1,[BUILDER_SPECIES_TRAITS[b.species] || '',builderSpeciesChoiceDescription(b.species,b.speciesChoice,b.speciesMagicAbility)].filter(Boolean).join('\n\n'));
     put(6,2,[b.feat,b.species==='Humano'?b.speciesExtraFeat:''].filter(Boolean).join('; ')||'—');
     const featOptionDetails=[
@@ -3008,7 +3023,7 @@ import { onMount } from 'svelte';
     const backgroundIndex=detailIndex('DETALLES DEL TRASFONDO');
     put(backgroundIndex,0,backgroundData.abilities.join(' / '));
     put(backgroundIndex,1,backgroundData.skills.join(', '));
-    put(backgroundIndex,2,[backgroundData.tool,b.backgroundToolChoice].filter(Boolean).join(' · '));
+    put(backgroundIndex,2,builderBackgroundToolDisplay()||'—');
     put(backgroundIndex,3,backgroundData.feat);
     put(backgroundIndex,4,b.backgroundEquipment==='B'?'50 po en lugar del paquete de equipo A':backgroundData.equipmentA);
     const speciesIndex=detailIndex('DETALLES DE ESPECIE');
@@ -7586,7 +7601,7 @@ import './styles/character-portrait-picker.css';
               {/if}
               {#if builderBackgroundSetup && builderBackgroundChosen}
               {#if ['Habilidoso','Fabricante','Músico'].includes(BUILDER_BACKGROUND_DATA[builderData.background].feat)}
-                <div class="builder-choice-wrapper"><strong>Elecciones de la dote {BUILDER_BACKGROUND_DATA[builderData.background].feat}</strong><div class="builder-choice-field"><div class="builder-choice-heading"><strong>Opciones de la dote del trasfondo</strong><span>{builderData.backgroundFeatChoices.length}/{3}</span></div><div class="builder-checkbox-grid">{#each builderFeatChoiceOptions(BUILDER_BACKGROUND_DATA[builderData.background].feat).filter(choice => !BUILDER_BACKGROUND_DATA[builderData.background].skills.includes(choice) && choice !== builderData.speciesSkill && choice !== builderData.backgroundToolChoice) as choice}<label class="builder-checkbox"><input type="checkbox" checked={builderData.backgroundFeatChoices.includes(choice)} on:change={(event) => builderToggleChoice('backgroundFeatChoices',choice,3,event)} disabled={!builderData.backgroundFeatChoices.includes(choice) && builderData.backgroundFeatChoices.length >= (3)} /><span>{choice}</span>{#if builderSkillDescription(choice)}<small class="builder-skill-description">{builderSkillDescription(choice)}</small>{/if}</label>{/each}</div></div></div>
+                <div class="builder-choice-wrapper"><strong>Elecciones de la dote {BUILDER_BACKGROUND_DATA[builderData.background].feat}</strong><div class="builder-choice-field"><div class="builder-choice-heading"><strong>Opciones de la dote del trasfondo</strong><span>{builderData.backgroundFeatChoices.length}/{3}</span></div><div class="builder-checkbox-grid">{#each builderAvailableFeatChoices(BUILDER_BACKGROUND_DATA[builderData.background].feat,'background') as choice}<label class="builder-checkbox"><input type="checkbox" checked={builderData.backgroundFeatChoices.includes(choice)} on:change={(event) => builderToggleChoice('backgroundFeatChoices',choice,3,event)} disabled={!builderData.backgroundFeatChoices.includes(choice) && builderData.backgroundFeatChoices.length >= (3)} /><span>{choice}</span>{#if builderSkillDescription(choice)}<small class="builder-skill-description">{builderSkillDescription(choice)}</small>{/if}</label>{/each}</div></div></div>
               {:else if builderMagicInitiateClass(BUILDER_BACKGROUND_DATA[builderData.background].feat)}
                 <p class="muted">Lista de Iniciado en la magia: {builderMagicInitiateClass(BUILDER_BACKGROUND_DATA[builderData.background].feat)}</p>
                 <label>Aptitud mágica de la dote<select bind:value={builderData.backgroundMagicAbility}><option>Inteligencia</option><option>Sabiduría</option><option>Carisma</option></select></label>
@@ -7689,7 +7704,7 @@ import './styles/character-portrait-picker.css';
                 <label>Ganas competencia en una habilidad adicional<select bind:value={builderData.speciesSkill}><option value="">Elige una habilidad</option>{#each ['Acrobacias','Atletismo','Conocimiento arcano','Engaño','Historia','Interpretación','Intimidación','Investigación','Juego de manos','Medicina','Naturaleza','Perspicacia','Persuasión','Percepción','Religión','Sigilo','Supervivencia','Trato con animales'] as skill}<option>{skill}</option>{/each}</select></label>
                 <label>Dote de origen adicional humana<select bind:value={builderData.speciesExtraFeat} on:change={() => { builderData.speciesFeatChoices = []; builderData.speciesMagicCantrips = []; builderData.speciesMagicSpell = ''; }}>{#each BUILDER_FEATS.filter(feat => feat !== BUILDER_BACKGROUND_DATA[builderData.background].feat) as feat}<option>{feat}</option>{/each}</select></label>
                 {#if ['Habilidoso','Fabricante','Músico'].includes(builderData.speciesExtraFeat)}
-                  <div class="builder-choice-wrapper"><strong>Elecciones de la dote adicional</strong><div class="builder-choice-field"><div class="builder-choice-heading"><strong>Opciones de la dote adicional humana</strong><span>{builderData.speciesFeatChoices.length}/{3}</span></div><div class="builder-checkbox-grid">{#each builderFeatChoiceOptions(builderData.speciesExtraFeat).filter(choice => !BUILDER_BACKGROUND_DATA[builderData.background].skills.includes(choice) && choice !== builderData.speciesSkill && choice !== builderData.backgroundToolChoice && !builderData.backgroundFeatChoices.includes(choice)) as choice}<label class="builder-checkbox"><input type="checkbox" checked={builderData.speciesFeatChoices.includes(choice)} on:change={(event) => builderToggleChoice('speciesFeatChoices',choice,3,event)} disabled={!builderData.speciesFeatChoices.includes(choice) && builderData.speciesFeatChoices.length >= (3)} /><span>{choice}</span>{#if builderSkillDescription(choice)}<small class="builder-skill-description">{builderSkillDescription(choice)}</small>{/if}</label>{/each}</div></div></div>
+                  <div class="builder-choice-wrapper"><strong>Elecciones de la dote adicional</strong><div class="builder-choice-field"><div class="builder-choice-heading"><strong>Opciones de la dote adicional humana</strong><span>{builderData.speciesFeatChoices.length}/{3}</span></div><div class="builder-checkbox-grid">{#each builderAvailableFeatChoices(builderData.speciesExtraFeat,'species') as choice}<label class="builder-checkbox"><input type="checkbox" checked={builderData.speciesFeatChoices.includes(choice)} on:change={(event) => builderToggleChoice('speciesFeatChoices',choice,3,event)} disabled={!builderData.speciesFeatChoices.includes(choice) && builderData.speciesFeatChoices.length >= (3)} /><span>{choice}</span>{#if builderSkillDescription(choice)}<small class="builder-skill-description">{builderSkillDescription(choice)}</small>{/if}</label>{/each}</div></div></div>
                 {:else if builderMagicInitiateClass(builderData.speciesExtraFeat)}
                   <label>Aptitud mágica de la dote adicional<select bind:value={builderData.speciesFeatMagicAbility}><option>Inteligencia</option><option>Sabiduría</option><option>Carisma</option></select></label>
                   <div class="builder-choice-wrapper"><strong>Dos trucos de la dote adicional</strong><div class="builder-choice-field"><div class="builder-choice-heading"><strong>Trucos de la dote adicional humana</strong><span>{builderData.speciesMagicCantrips.length}/{2}</span></div><div class="builder-checkbox-grid">{#each BUILDER_SPELL_LISTS[builderMagicInitiateClass(builderData.speciesExtraFeat)].cantrips as spell}<label class="builder-checkbox"><input type="checkbox" checked={builderData.speciesMagicCantrips.includes(spell)} on:change={(event) => builderToggleChoice('speciesMagicCantrips',spell,2,event)} disabled={!builderData.speciesMagicCantrips.includes(spell) && builderData.speciesMagicCantrips.length >= (2)} /><span>{spell}</span><small class="builder-option-description">{builderSpellInfo(spell)?.level === 0 ? 'Truco' : 'Nivel ' + (builderSpellInfo(spell)?.level ?? '—')} · {builderSpellInfo(spell)?.school || 'Conjuro'}</small><small class="builder-option-description">{builderSpellInfo(spell)?.description || 'Descripción no disponible.'}</small></label>{/each}</div></div></div>
